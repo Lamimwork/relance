@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Campus · Communications · Example NGO</title>
-<meta name="claude:search" content="Isometric illustration campus with one floating island for each project of a communications department, linked by floating stairs around a square. Each island has its own theme, a task board and a board of what has been done; little figures stand on the island where they work and go for a walk when clicked, with the camera following, and paper planes show what one project sends to another. The user drags, zooms and clicks an island, a board or a figure to see the details. It can also be called a project map, an isometric office or a task city.">
+<meta name="claude:search" content="Isometric illustration campus with one floating island for each area of a communications department, linked by floating stairs around a square. Each island has its own theme, a task board and a board of what has been done; little figures stand on the island where they work and go for a walk when clicked, with the camera following, and paper planes show what one project sends to another. The user drags, zooms and clicks an island, a board or a figure to see the details. It can also be called a project map, an isometric office or a task city.">
 <style>
-:root{ --tinta:#1f2a4d; --ceu:#dcf3ff; --acento:#ff6f59; --ambar:#ffb84d; --verde:#2fa97a; --vermelho:#ef4d5a; --cinza:#5d6887; }
+:root{ --tinta:#1f2a4d; --ceu:#dcf3ff; --acento:#ff6f59; --ambar:#ffb84d; --vermelho:#ef4d5a; --cinza:#5d6887; }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;background:var(--ceu);overflow:hidden;color:var(--tinta);
   font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -80,13 +80,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 </head>
 <body>
 <div id="palco">
-  <canvas id="cena" role="img" aria-label="Isometric campus with one island per project, linked by floating stairs. Use the island signs and the people’s names to move around."></canvas>
+  <canvas id="cena" role="img" aria-label="Isometric campus with one island per area, linked by floating stairs. Use the island signs and the people’s names to move around."></canvas>
   <div id="rotulos"></div>
 </div>
 
 <div class="topo janela">
   <h1>Communications Campus</h1>
-  <p>Example NGO · tasks as of <span id="estadoEm"></span><span id="aoVivo" hidden> · connected to the database</span> · each person is on the island of their last commit (read on <span id="posicoesEm"></span>); click a person to go for a walk</p>
+  <p>Example NGO · tasks as of <span id="estadoEm"></span><span id="aoVivo" hidden> · connected to the database</span> · each person is on the island where they are working (read on <span id="posicoesEm"></span>); click a person to go for a walk</p>
 </div>
 <div class="controles">
   <button class="botao forte" id="btHoje">Today</button>
@@ -102,7 +102,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <script>
 /* ======================================================================
    DATA — invented example (Example NGO, Communications department).
-   Same content as data/example.json, embedded so the page opens on its own.
+   An earlier version of data/example.json (example-3), embedded so the page opens on its own.
    With a database connected, the page swaps this data for the document
    campus/estado, for those allowed to read it; see the DATABASE block at the end.
    ====================================================================== */
@@ -312,12 +312,12 @@ const escolheLingua = l => (new URLSearchParams(location.search).get('lang') || 
 let LINGUA = escolheLingua(LINGUA_DADOS); // chosen again when the database brings other data
 const PT = {
   // markup
-  'Isometric campus with one island per project, linked by floating stairs. Use the island signs and the people’s names to move around.':
-    'Campus isométrico com uma ilha por projeto, ligadas por escadas soltas. Use as placas das ilhas e os nomes das pessoas para navegar.',
+  'Isometric campus with one island per area, linked by floating stairs. Use the island signs and the people’s names to move around.':
+    'Campus isométrico com uma ilha por área, ligadas por escadas soltas. Use as placas das ilhas e os nomes das pessoas para navegar.',
   'Communications Campus': 'Campus da Comunicação',
   'Example NGO · tasks as of': 'ONG Exemplo · tarefas de',
   '· connected to the database': '· ligado à base',
-  '· each person is on the island of their last commit (read on': '· cada pessoa fica na ilha do último commit (lido em',
+  '· each person is on the island where they are working (read on': '· cada pessoa fica na ilha onde está trabalhando (lido em',
   '); click a person to go for a walk': '); clique nela para passear',
   'Today': 'Hoje',
   'Zoom out': 'Afastar',
@@ -365,13 +365,12 @@ const PT = {
   'Today ({0})': 'Hoje ({0})',
 };
 const tr = (s, ...v) => { let x = (LINGUA === 'pt' && PT[s]) || s; v.forEach((a, i) => { x = x.replace('{' + i + '}', () => a); }); return x; };
-function traduzPagina(raiz){ // the text written in the HTML: each text node and a few attributes, looked up in PT
+function traduzPagina(){ // the text written in the HTML: each text node and aria-label, looked up in PT
   if (LINGUA !== 'pt') return;
   document.documentElement.lang = 'pt-BR';
-  const w = document.createTreeWalker(raiz || document.body, NodeFilter.SHOW_TEXT);
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n; (n = w.nextNode()); ){ const s = n.nodeValue.trim(); if (s && PT[s]) n.nodeValue = n.nodeValue.replace(s, PT[s]); }
-  for (const e of (raiz || document.body).querySelectorAll('[placeholder],[aria-label],[title]'))
-    for (const a of ['placeholder', 'aria-label', 'title']){ const v = e.getAttribute(a); if (v && PT[v]) e.setAttribute(a, PT[v]); }
+  for (const e of document.body.querySelectorAll('[aria-label]')){ const v = e.getAttribute('aria-label'); if (PT[v]) e.setAttribute('aria-label', PT[v]); }
 }
 traduzPagina();
 let CTL = null;       // stops the running engine (listeners and animation)
@@ -656,9 +655,9 @@ function tripe(x, y, z){ const [sx, sy] = pt(x, y, z); sombra(sx + 2, sy + .5, 7
   ctx.fillStyle = '#3d4969'; rr(sx - 6.5, sy - 26, 13, 9, 2.2); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#2a3350'; rr(sx - 2, sy - 28.6, 6, 3, 1); ctx.fill(); ctx.stroke();
   disco(sx - 6.5, sy - 21.5, 3, '#1b2340', true); disco(sx - 6.5, sy - 21.5, 1.5, CIANO); }
 function tripeLuz(x, y, z, t){ if (reduzMov || (t*1.4 | 0) % 2){ const [sx, sy] = pt(x, y, z); ctx.fillStyle = '#ff3b4e'; ctx.fillRect(sx + 3, sy - 24.6, 2.2, 2.2); } }
-function lampiao(x, y, z, h, cor = LUZ){ const [sx, sy] = pt(x, y, z); sombra(sx + 2, sy + .5, 4.5);
+function lampiao(x, y, z, h){ const [sx, sy] = pt(x, y, z); sombra(sx + 2, sy + .5, 4.5);
   cilindro(x, y, z, 1.7, 2, [ESCURO[0], ESCURO[2]]); poste(x, y, z + 2, h - 2, ESCURO[2]);
-  clarao(sx, sy - h - 2, 17, cor, .6); disco(sx, sy - h - 2, 3.5, cor, true); disco(sx - 1.1, sy - h - 3.1, 1.1, 'rgba(255,255,255,.8)'); }
+  clarao(sx, sy - h - 2, 17, LUZ, .6); disco(sx, sy - h - 2, 3.5, LUZ, true); disco(sx - 1.1, sy - h - 3.1, 1.1, 'rgba(255,255,255,.8)'); }
 function refletor(x, y, z, cor){ const [sx, sy] = pt(x, y, z); sombra(sx + 2, sy + .5, 6); // studio softbox, switched on
   ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(sx, sy - 10); ctx.lineTo(sx - 5, sy); ctx.moveTo(sx, sy - 10); ctx.lineTo(sx + 5, sy); ctx.stroke(); ctx.lineWidth = 1.1; poste(x, y, z + 8, 22, ESCURO[2]);
   clarao(sx + 5, sy - 32, 22, cor, .75);
@@ -1548,7 +1547,8 @@ ouve(window, 'keydown', e => {
   else if (e.key === '-') zoomEm(W/2, H/2, 1/1.3);
   else if (e.key === '0'){ seleciona(null); ajusta(); }
 });
-ouve(window, 'resize', () => { mede(); vistaSuja = true; if (!sel) ajusta(); });
+let larguraJanela = innerWidth; // fits again only when the width changes: a phone's address bar changes just the height
+ouve(window, 'resize', () => { const mudou = innerWidth !== larguraJanela; larguraJanela = innerWidth; mede(); vistaSuja = true; if (mudou && !sel) ajusta(); });
 
 /* ---------- start ---------- */
 $('#estadoEm').textContent = ESTADO_EM;
