@@ -122,6 +122,8 @@ Links, always from a to b:
 
 Every blocked task should have a "blocks" or a "depends" that explains the wait.
 
+If a whole area is stopped for now, say so in its paused field; its tasks keep their states.
+
 
 6. WRITE THE FILE
 
@@ -141,7 +143,7 @@ Every blocked task should have a "blocks" or a "depends" that explains the wait.
      "t": "item", "e": "building"},
     {"id": "fair-guests", "g": "events", "p": "fair", "n": "Invite the authors",
      "t": "item", "e": "blocked", "labels": ["Downtown branch"]},
-    {"id": "rosa", "n": "Rosa", "t": "person", "r": "Runs the store."},
+    {"id": "rosa", "n": "Rosa", "t": "person", "r": "Runs the store.", "asOf": "2030-03-14"},
     {"id": "ivo", "n": "Ivo", "t": "person", "r": "Runs the program."},
     {"id": "till", "n": "Till system", "t": "system", "r": "Sales and stock numbers."}
   ],
@@ -159,14 +161,22 @@ Fields of a node:
 
   id      required. Short, lowercase, no spaces or accents, with hyphens. Unique. The id
           "core" is reserved.
-  n       required. The name shown on the map: up to about 28 characters.
+  n       required. The name shown on the map: up to about 28 characters. Above 36 the map
+          cuts it; the panels show it whole.
   t       required. "sector", "area", "project", "item", "person" or "system".
   g       where it lives. Required on an area (its sector) and on an item (its area).
   p       on an item, the project it belongs to, if any.
   who     on an area, the ids of the people in charge.
   does    on an area, its routines: n is the name; every is the rhythm, optional.
+  paused  on an area that is stopped for now: since when or until when, in a few words
+          ("since Mar 3"). Leave it out while the area is active.
   labels  on an item, a list of short names.
-  e       on an item, the state.
+  e       required on an item: the state.
+  doneOn  on a finished item, the day it was done, as YYYY-MM-DD.
+  by      on an item, the id of the person whose list it came from. Only needed when the
+          file gathers the lists of several people.
+  asOf    on a person, the day their tasks were last updated, as YYYY-MM-DD. The map shows
+          it under the name, so that everyone can tell how fresh that part is.
   u       1 if it is urgent. Otherwise, leave it out.
   r       summary: one sentence, up to about 140 characters. On sectors, areas, projects,
           people and systems, it says what the thing is, never how it is going.
@@ -175,7 +185,8 @@ Fields of a node:
 The other fields:
 
   lang    "pt" if the person works in Portuguese; otherwise "en".
-  asOf    the day you gathered the data, written the way the person writes dates.
+  asOf    outside the nodes, the day you gathered the data, written the way the person
+          writes dates.
   core    the team: n (name), r (what it exists for) and, if useful, d.
   links   a and b are ids that exist; k is "feeds", "blocks" or "depends"; note is optional.
   dates   q is when (free text), t is what happens, n is the id tied to it. Up to ten,
@@ -199,7 +210,7 @@ If the person has the repository on the computer and Node.js is installed, run:
   node adapt/check.mjs my-data.json
 
 Fix what it lists and run it again until nothing is left. Without Node, check by hand:
-every id is unique; every g, p, who, a, b and n (of the dates) points to an id that exists.
+every id is unique; every g, p, who, by, a, b and n (of the dates) points to an id that exists.
 Then read the file once more looking only for emails, phone numbers and security flaws.
 
 Save my-data.json where the person asks and tell them, in a few lines, what was left out,
@@ -212,5 +223,6 @@ the map to anyone else, ask them to look for what that person should not see.
 The structure lasts; the tasks age fast. On an update:
 
   - keep the confirmed structure and the ids, so the map does not move around;
-  - read the tasks again: take out what is over, add what is new, change "asOf";
+  - read the tasks again: take out what is over, add what is new, change "asOf"
+    (that of the file and that of each person whose tasks you read again);
   - if the files suggest that the structure changed, say so and ask. Never change it alone.

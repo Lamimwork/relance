@@ -27,18 +27,23 @@ if (problemas.length){
 
 // Warnings: they do not stop the file from being used, but the map is better without them.
 const avisos = [], nos = dados.nodes, lig = dados.links || [];
-const areas = nos.filter(n => n.t === 'project');
-if (areas.length > 16) avisos.push(`${areas.length} areas: above 14 the map gets crowded.`);
-for (const a of nos){
+const doTipo = t => nos.filter(n => n.t === t), areas = doTipo('area');
+if (areas.length > 14) avisos.push(`${areas.length} areas: above 14 the map gets crowded.`);
+if (doTipo('sector').length > 6) avisos.push(`${doTipo('sector').length} sectors: above 6 the map gets crowded.`);
+for (const s of doTipo('sector')) if (!areas.some(a => a.g === s.id)) avisos.push(`"${s.id}" is a sector with no areas.`);
+for (const p of doTipo('project')) if (!nos.some(n => n.p === p.id)) avisos.push(`"${p.id}" is a project with no items: no thread leaves it.`);
+for (const a of areas){
+  if (!(a.who || []).length) avisos.push(`"${a.id}" has nobody in charge ("who").`);
   const filhos = nos.filter(n => n.g === a.id).length;
   if (filhos > 12) avisos.push(`"${a.id}" has ${filhos} items: above 9 the list does not fit whole on the card.`);
 }
 for (const n of nos){
-  if (n.n.length > 34) avisos.push(`"${n.id}": name with ${n.n.length} characters; up to about 28 reads better.`);
+  if (n.n.length > 36) avisos.push(`"${n.id}": name with ${n.n.length} characters; the map cuts it, and up to about 28 reads better.`);
+  if (n.e === 'done' && !n.doneOn) avisos.push(`"${n.id}" is done, but "doneOn" does not say when.`);
   if (n.e === 'blocked' && n.t === 'item' && !lig.some(l => l.b === n.id && (l.k === 'blocks' || l.k === 'depends')))
     avisos.push(`"${n.id}" is waiting on someone, but no link says who or what.`);
 }
 
-const conta = t => nos.filter(n => n.t === t).length;
-console.log(`All good: ${conta('project')} areas, ${conta('item')} items, ${conta('person')} people, ${conta('system')} systems, ${lig.length} links.`);
+const conta = t => doTipo(t).length;
+console.log(`All good: ${conta('sector')} sectors, ${conta('area')} areas, ${conta('project')} projects, ${conta('item')} items, ${conta('person')} people, ${conta('system')} systems, ${lig.length} links.`);
 if (avisos.length) console.log('Warnings:\n- ' + avisos.join('\n- '));

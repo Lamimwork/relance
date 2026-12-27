@@ -10,13 +10,13 @@
 [![screensaver](https://img.shields.io/badge/screensaver-0f766e)](https://github.com/topics/screensaver)
 [![project-management](https://img.shields.io/badge/project--management-0f766e)](https://github.com/topics/project-management)
 
-Relance is a personal study of visual management: to see at a glance what is moving, what is stuck and who has it, without having to ask. The name is Portuguese for "a glance". Here, one communications department is seen in two ways, from the same data model.
+Relance is a personal study of visual management: to see at a glance what is moving, what is stuck and who has it, without having to ask. The name is Portuguese for "a glance". Here, one communications department is seen in two ways.
 
 | Folder | What it is |
 | --- | --- |
 | `campus/` | **A Glance at Earth**, the isometric campus: one island per area, with its task board and its board of what is already done, the people, and what one area sends to another. |
-| `panorama/` | **A Glance from Orbit**, the 3D panorama: the same department as a solar system, with the team around a star, the areas as planets, the items as moons and threads linking the areas. |
-| `data/` | `example.json`, the example data both pages show. |
+| `panorama/` | **A Glance from Orbit**, the 3D panorama: the same department as a solar system, with the team around a star, the areas as planets grouped by sector, the tasks as satellites, each project as a space station with threads to its tasks, and threads linking the areas. |
+| `data/` | `example.json`, the example data. |
 | `adapt/` | To see your own work in the panorama: the guide you hand to an AI assistant and the checker for the data file. |
 | `screensaver/` | The panorama as a Windows screensaver. |
 
@@ -39,7 +39,7 @@ Relance is this repository and [relance-desk](https://github.com/Lamimwork/relan
 The panorama opens with an example department. To see yours in its place, there are three steps:
 
 1. **Tour the example.** Drag to turn, click a planet, scroll to dive in. The **P** key starts the tour: the scene moves on its own from system to system and shows the lists of each one.
-2. **Build your file.** Hand [`adapt/guide.txt`](adapt/guide.txt) to your AI assistant, in the folder where your work files are (spreadsheets, task lists, notes, whatever there is). It asks what it needs to know, reads your areas, tasks and processes and writes `my-data.json`.
+2. **Build your file.** Hand [`adapt/guide.txt`](adapt/guide.txt) to your AI assistant, in the folder where your work files are (spreadsheets, task lists, notes, whatever there is). It reads a few of them, suggests how your work is organized, corrects the suggestion with you and writes `my-data.json`.
 3. **Bring the file to the page.** Drag the `.json` onto the panorama, or use **More → Load my file**. The page checks the file and, if something is wrong, lists the problems for you to hand back to the assistant.
 
 The file is kept only in your browser. The page sends nothing anywhere, and **More → Back to the example** deletes it.
@@ -64,15 +64,15 @@ The tour also works as a Windows screensaver, with the example or with your data
 
 Everything here is made up: the organization is the "Example NGO", and the people, the tasks and the dates do not exist. Real data never goes into this repository.
 
-There is a single model:
+The model:
 
-- `nodes`: areas (project or system), people and items. Each item belongs to an area (`g`) and has a state (`e`): `running`, `building`, `blocked`, `done` or `note`.
+- `nodes`: sectors, areas, projects, items, people and systems. Each area belongs to a sector and each item to an area (`g`); an item has a state (`e`): `running`, `building`, `blocked`, `done` or `note`. A project crosses the areas: its items point to it (`p`).
 - `links`: `feeds` (one area sends something to another), `blocks` (one task holds another up) and `depends` (who has the task).
 - `today`, `where` and `done`: where to start, where each person is and what has already been done in each area. Only the campus uses them.
 - `core` and `dates`: the central point of the map and the coming dates. Only the panorama uses them.
 - `lang`: `"pt"` shows the page in Portuguese; without it, English.
 
-Each HTML file carries an embedded copy of `data/example.json`, so it opens on its own. The format, field by field, is in [`adapt/guide.txt`](adapt/guide.txt).
+Each HTML file carries an embedded copy of the example, so it opens on its own. The campus still carries the earlier version of it, without sectors, in which an area is a `project`; it will move to this model later. The format, field by field, is in [`adapt/guide.txt`](adapt/guide.txt).
 
 ## License
 

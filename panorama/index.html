@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Project panorama · Example NGO</title>
-<meta name="claude:search" content="Interactive three-dimensional map of the projects of a communications department, laid out as a solar system on a dark sky with distant galaxies: the team around a star, the projects as planets on tilted orbits and the items as moons colored by their state. Glowing threads with pulses link distant systems, in a dome over the whole. You turn the scene, zoom in, click a point to bring it forward and light up its links, and filter by state or by who has each item. Also called a project graph or a constellation map.">
+<meta name="claude:search" content="Interactive three-dimensional map of the work of a communications department, laid out as a solar system on a dark sky with distant galaxies: the team around a star, the areas as planets grouped by sector, the tasks as satellites colored by their state and each project as a space station with threads to its tasks. Glowing threads with pulses link distant systems, in a dome over the whole. You turn the scene, zoom in, click a point to bring it forward and light up its links, and filter by state or by who has each item. Also called a project graph or a constellation map.">
 
 <style>
 :root{
@@ -57,6 +57,9 @@ button{cursor:pointer}
 .ponto.done{display:grid;place-items:center;font-size:9px;line-height:1;color:#fff} .ponto.done::after{content:"✓"}
 .ponto.system{border-radius:3px}
 .ponto.note{transform:scale(.6)}
+.ponto.project{background:radial-gradient(circle,var(--c) 0 26%,transparent 30% 56%,var(--c) 60%)}
+.ponto.sector{background:none;border:2px solid var(--c);border-bottom-color:transparent}
+.ponto.paused{opacity:.45}
 .datas{list-style:none;margin:0;padding:0}
 .datas button{display:grid;grid-template-columns:86px 1fr;gap:8px;width:100%;text-align:left;background:transparent;border:0;
   border-radius:9px;padding:6px 7px;font-size:13px}
@@ -78,6 +81,7 @@ button{cursor:pointer}
 .fecha{margin-left:auto;width:36px;height:36px;flex:none;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid var(--borda)}
 .inspetor summary{cursor:pointer;margin-top:10px;padding:4px 0;color:var(--acento)}
 .inspetor p{margin:6px 0}
+.inspetor .de{color:var(--txt2);font-size:12.5px}
 .inspetor ul.detalhes{margin:6px 0 4px;padding-left:18px;color:#d5dedb}
 .inspetor ul.detalhes li{margin:3px 0}
 .inspetor h3{margin:12px 0 5px;font-size:11px;font-weight:650;letter-spacing:.09em;text-transform:uppercase;color:var(--txt2)}
@@ -89,7 +93,7 @@ button{cursor:pointer}
 .vizinho small{color:var(--txt2);margin-left:auto;text-align:right;font-size:12px}
 
 /* bottom bar and tooltip */
-.faixa{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;padding:6px;border-radius:999px;max-width:calc(100vw - 28px)}
+.faixa{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;padding:6px;border-radius:999px;width:max-content;max-width:calc(100vw - 28px)}
 .faixa .fichas{justify-content:center}
 .faixa .ficha{border-color:transparent;background:transparent}
 .faixa .ficha[aria-pressed="true"]{background:rgba(92,196,207,.20);border-color:rgba(92,196,207,.65)}
@@ -127,9 +131,10 @@ body.passeio #assina{opacity:.5}
   .titulo{max-width:calc(100vw - 130px)}
   .gaveta{top:66px;left:14px;width:auto}
   .inspetor{left:14px;right:14px;width:auto;max-height:46vh;bottom:12px}
-  .faixa{border-radius:18px;width:max-content}
+  .faixa{border-radius:18px}
   .ficha{min-height:40px}
 }
+@media (max-height:500px) and (min-width:821px){ .titulo{display:none} } /* a phone on its side: the search moves to the corner and leaves the middle to the map */
 @media (prefers-reduced-motion:reduce){ .gaveta,#ceu{transition:none} }
 /* public version only: start */
 .boas{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;width:min(560px,calc(100vw - 28px));
@@ -154,7 +159,7 @@ body.passeio .boas{display:none}
 </head>
 <body>
 <canvas id="ceu" aria-hidden="true"></canvas>
-<canvas id="cena" role="img" aria-label="Three-dimensional map of the projects of the Communications department of the Example NGO. Use the search or the filters to move between the points."></canvas>
+<canvas id="cena" role="img" aria-label="Three-dimensional map of the work of the Communications department of the Example NGO. Use the search or the filters to move between the points."></canvas>
 
 <div class="topo">
   <div class="titulo vidro">
@@ -180,11 +185,13 @@ body.passeio .boas{display:none}
   <div class="fichas"><button class="ficha" id="btPasseio">Start the tour</button></div>
   <h2>How to read it</h2>
   <ul class="formas">
-    <li>A planet is a project; its moons are that project's items. More moons, bigger planet. The projects are spread over three orbits.</li>
-    <li>At the center, the team around the star. The satellites are the systems; the small rocks are dates and notes.</li>
+    <li>A planet is an area; the satellites around it are that area's tasks. More tasks, bigger planet. A dark planet is paused.</li>
+    <li>The arc on the outside is a sector: it gathers the planets of that sector.</li>
+    <li>At the center, the team around the star. The antennas are the systems; the small rocks are dates and notes.</li>
     <li><b style="--c:#5cc4cf">Blue thread</b>: one feeds the other; the pulse runs in that direction.</li>
     <li><b style="--c:#ff5448">Red dashes</b>: one holds the other up.</li>
     <li><b style="--c:#ecb860">Gold thread</b>: that person has it.</li>
+    <li><b style="--c:#b9a0fa">Lilac station</b>: a project; its threads go to the tasks of that project, whatever the area.</li>
     <li><b style="--c:#ff5448">Pulsing red ring</b>: urgent.</li>
     <li>Clicking brings the point forward and lights up its threads; scrolling dives into the system. Drag to turn, R reframes, Space turns the spin on and off, Esc clears.</li>
     <li>On the tour (P key), the scene moves on its own from system to system and shows the lists of each one; any key or click ends it.</li>
@@ -234,23 +241,27 @@ body.passeio .boas{display:none}
    Embedded copy of data/example.json, with the same content: the page
    opens on its own, without reading the file. Change one, change the other.
    The map uses:
-     nodes and links — the model shared by the two pages of the repository;
+     nodes and links — the model (the campus still shows its own copy, in the earlier format);
      core and dates  — the central point and the coming dates, panorama only;
      asOf            — the date shown next to the title;
      lang            — "pt" shows the page in Portuguese (otherwise, English).
    positionsAt, today, where and done belong to the campus and do not show here.
    Whoever brings their own file (adapt/guide.txt says how to build it) sees
    their data in place of the example; the rules are in confereDados.
-   Node: id, n (name), t (project | item | person | system),
-         g (id of the area it belongs to), e (running | building |
-         blocked | done | note), u (urgent), r (summary), d (details)
+   Node: id, n (name), t (sector | area | project | item | person | system),
+         g (where it lives: the sector of an area, the area of an item),
+         u (urgent), r (summary), d (details)
+     area:   who (ids of the people in charge), does (routines: n, every), paused (text)
+     item:   e (running | building | blocked | done | note), p (id of its project),
+             labels, by (whose list it came from), doneOn (YYYY-MM-DD)
+     person: asOf (YYYY-MM-DD, the day that person's tasks were last updated)
    Link: a → b, k (feeds | blocks | depends), note
          "blocks":  a holds b up (b waits for a)
          "depends": a is the person, b is what that person has
-   The structural links (area → item) come from the g field on their own.
+   The structural links (sector → area → item, project → item, person → area) come from g, p and who on their own.
    ====================================================================== */
 const EXEMPLO = {
-  "version": "example-3",
+  "version": "example-4",
   "asOf": "Mar 14, 2030",
   "positionsAt": "Mar 14, 5:30 pm",
   "today": ["news-signup","branch-flyers","sys-print"],
@@ -278,25 +289,31 @@ const EXEMPLO = {
     "library": [["Mar 14","Week's open items reviewed"],["Mar 13","February history archived"],["Mar 11","Press rules added"]]
   },
   "nodes": [
-    {"id":"seo","n":"SEO articles","t":"project","e":"running","r":"Articles for people looking for help and information on the site; two per working day.","d":["Each article answers a single search.","Every piece of guidance cites an official source."]},
-    {"id":"social","n":"Social media","t":"project","e":"running","r":"Posts, short videos and replies on the organization's social channels.","d":["Three posts a week.","Every piece of artwork is reviewed before it goes out."]},
-    {"id":"radar","n":"Story radar","t":"project","g":"social","e":"running","r":"Daily reading of news and alerts that could become a story.","d":["Two rounds a day.","Only what has a source gets in."]},
-    {"id":"data","n":"Traffic and data","t":"project","e":"running","r":"Visit, search and reach numbers, read every week."},
-    {"id":"ads","n":"Search ads","t":"project","e":"running","r":"Ads on search engines, with a small monthly budget and a daily cap.","d":["A new campaign starts paused; a person turns it on."]},
-    {"id":"news","n":"Newsletter","t":"project","e":"building","r":"Monthly email bulletin: sign-up, welcome and each month's issue."},
-    {"id":"press","n":"Press","t":"project","e":"building","r":"Relations with journalists: press room, contact list and replies to requests.","d":["Every request gets an answer the same day.","Nobody gives an interview without training first."]},
-    {"id":"campaign","n":"Winter campaign","t":"project","e":"building","r":"Coat drive, with neighborhood cafés and bakeries as collection points."},
-    {"id":"site","n":"Website","t":"project","e":"building","r":"Site overhaul: a simpler menu and new pages.","d":["Nothing goes live without a test with outside people."]},
-    {"id":"branch","n":"Hillside branch","t":"project","e":"building","r":"Support for the branch's communication: social media, page and outreach material."},
-    {"id":"hist","n":"History of the NGO","t":"project","e":"done","r":"Page with the organization's timeline."},
-    {"id":"es","n":"Spanish translation","t":"project","e":"done","r":"Main pages and news of the site in Spanish."},
+    {"id":"stories","n":"Stories","t":"sector","r":"What the organization tells, and where it tells it."},
+    {"id":"community","n":"Community","t":"sector","r":"Whoever helps, visits or writes about the organization."},
+    {"id":"digital","n":"Digital","t":"sector","r":"The site, the numbers and the tools behind them."},
+    {"id":"seo","n":"SEO articles","t":"area","g":"stories","who":["ana"],"r":"Articles for people looking for help and information on the site; two per working day.","does":[{"n":"Articles","every":"two per working day"},{"n":"Topic map","every":"monthly"}],"d":["Each article answers a single search.","Every piece of guidance cites an official source."]},
+    {"id":"radar","n":"Story radar","t":"area","g":"stories","who":["claude"],"r":"Daily reading of news and alerts that could become a story.","does":[{"n":"Rounds","every":"twice a day"}],"d":["Two rounds a day.","Only what has a source gets in."]},
+    {"id":"social","n":"Social media","t":"area","g":"stories","who":["ana","caio"],"r":"Posts, short videos and replies on the organization's social channels.","does":[{"n":"Posts","every":"three a week"},{"n":"Replies","every":"within one working day"}],"d":["Three posts a week.","Every piece of artwork is reviewed before it goes out."]},
+    {"id":"hist","n":"Archive","t":"area","g":"stories","who":["caio"],"r":"The organization's photos, papers and timeline.","does":[{"n":"Photo archive","every":"monthly"}],"paused":"until April"},
+    {"id":"partners","n":"Partners","t":"area","g":"community","who":["bruno"],"r":"Shops, cafés and bakeries that take part in what the organization does.","does":[{"n":"Visits to shops","every":"weekly"}]},
+    {"id":"branch","n":"Hillside branch","t":"area","g":"community","who":["ana"],"r":"Support for the branch's communication: social media, page and outreach material.","does":[{"n":"Posts for the branch","every":"twice a week"}]},
+    {"id":"press","n":"Press","t":"area","g":"community","who":["ana"],"r":"Relations with journalists: press room, contact list and replies to requests.","does":[{"n":"Replies to journalists","every":"same day"}],"d":["Every request gets an answer the same day.","Nobody gives an interview without training first."]},
+    {"id":"news","n":"Newsletter","t":"area","g":"community","who":["ana"],"r":"Monthly email bulletin: sign-up, welcome and each month's issue.","does":[{"n":"Issue","every":"monthly"}]},
+    {"id":"site","n":"Website","t":"area","g":"digital","who":["bruno"],"r":"Pages, menu and forms of the site.","does":[{"n":"Updates","every":"weekly"}]},
+    {"id":"data","n":"Traffic and data","t":"area","g":"digital","who":["claude"],"r":"Visit, search and reach numbers, read every week.","does":[{"n":"Report","every":"every Monday"},{"n":"Dashboard","every":"monthly"}]},
+    {"id":"ads","n":"Search ads","t":"area","g":"digital","who":["claude"],"r":"Ads on search engines, with a small monthly budget and a daily cap.","does":[{"n":"Check of the campaigns","every":"every working day"}],"d":["A new campaign starts paused; a person turns it on."]},
+    {"id":"tools","n":"Internal tools","t":"area","g":"digital","who":["bruno"],"r":"The upkeep of the systems the team works with.","does":[{"n":"Backups","every":"weekly"},{"n":"Updates","every":"monthly"}]},
+    {"id":"campaign","n":"Winter campaign","t":"project","r":"Coat drive, with neighborhood cafés and bakeries as collection points."},
+    {"id":"overhaul","n":"New website","t":"project","r":"A simpler menu, new pages and the sign-up form in every corner of the site.","d":["Nothing goes live without a test with outside people."]},
+    {"id":"es","n":"Spanish translation","t":"project","r":"Main pages and news of the site in Spanish."},
     {"id":"system","n":"Internal system","t":"system","r":"Where stories, the calendar and approvals are recorded.","d":["Everything that is published goes through it.","What is live counts for more than any note."]},
     {"id":"library","n":"Library","t":"system","r":"The department's working folder: rules, history and the open items of every front."},
-    {"id":"ana","n":"Ana","t":"person","r":"Writer: copy, stories and the day-to-day of social media."},
-    {"id":"bruno","n":"Bruno","t":"person","r":"Communications coordinator: approves, publishes and looks after the code."},
-    {"id":"caio","n":"Caio","t":"person","r":"Designer: artwork and videos."},
+    {"id":"ana","n":"Ana","t":"person","r":"Writer: copy, stories and the day-to-day of social media.","asOf":"2030-03-14"},
+    {"id":"bruno","n":"Bruno","t":"person","r":"Communications coordinator: approves, publishes and looks after the code.","asOf":"2030-03-12"},
+    {"id":"caio","n":"Caio","t":"person","r":"Designer: artwork and videos.","asOf":"2030-03-14"},
     {"id":"president","n":"Dora","t":"person","r":"President: signs and speaks for the organization."},
-    {"id":"claude","n":"Claude","t":"person","r":"AI assistant: researches, drafts, checks and codes."},
+    {"id":"claude","n":"Claude","t":"person","r":"AI assistant: researches, drafts, checks and codes.","asOf":"2030-03-14"},
     {"id":"seo-batch","n":"This week's batch","t":"item","g":"seo","e":"running","r":"Ten articles for the week written and reviewed; two go out a day."},
     {"id":"seo-map","n":"Topic map","t":"item","g":"seo","e":"running","r":"One search per page, so one article does not compete with another."},
     {"id":"seo-sources","n":"Source check","t":"item","g":"seo","e":"running","r":"Health or safety guidance only goes out with a verified official source."},
@@ -307,7 +324,7 @@ const EXEMPLO = {
     {"id":"social-calendar","n":"Monthly calendar","t":"item","g":"social","e":"running","r":"The month's posts planned, with date, format and owner."},
     {"id":"social-replies","n":"Replies to comments","t":"item","g":"social","e":"running","r":"Comments and messages answered within one working day."},
     {"id":"social-backstage","n":"Behind-the-scenes series","t":"item","g":"social","e":"building","r":"Five posts about a working day of the team; photos from two areas are still missing."},
-    {"id":"social-video","n":"Short volunteering video","t":"item","g":"social","e":"building","r":"Script approved; the shoot is set for next week."},
+    {"id":"social-video","n":"Short volunteering video","t":"item","g":"social","e":"building","r":"Script approved; the shoot is set for next week.","labels":["Volunteers"]},
     {"id":"social-bio","n":"Bio and highlights","t":"item","g":"social","e":"building","r":"Rewrite the bio and reorganize the highlights by subject."},
     {"id":"social-voice","n":"Tone of voice guide","t":"item","g":"social","e":"building","r":"One page with examples of how the organization speaks and what it avoids."},
     {"id":"social-poll","n":"Follower poll","t":"item","g":"social","e":"building","r":"Ask which subjects the audience wants to see next quarter."},
@@ -321,13 +338,13 @@ const EXEMPLO = {
     {"id":"ads-hours","n":"Ad schedule","t":"item","g":"ads","e":"building","r":"Show the ads only during the day, when someone answers the phone."},
     {"id":"news-issue","n":"This month's issue","t":"item","g":"news","e":"running","r":"The March issue has been sent; April's starts in the last week."},
     {"id":"news-welcome","n":"Welcome message","t":"item","g":"news","e":"running","r":"Whoever signs up gets the organization's introduction the same day."},
-    {"id":"news-signup","n":"Sign-up points","t":"item","g":"news","e":"building","u":true,"r":"Put the form in the site footer, in the articles and in the social bio."},
+    {"id":"news-signup","n":"Sign-up points","t":"item","g":"news","p":"overhaul","e":"building","u":true,"r":"Put the form in the site footer, in the articles and in the social bio."},
     {"id":"news-sequence","n":"Three-email sequence","t":"item","g":"news","e":"building","r":"After the welcome: how to help, stories and what's on."},
     {"id":"news-template","n":"New template","t":"item","g":"news","e":"building","r":"A lighter template that opens well on a phone."},
     {"id":"news-list","n":"List cleanup","t":"item","g":"news","e":"blocked","r":"Remove the addresses that have not opened in a year; waiting on the privacy rule."},
     {"id":"news-goal","n":"Half-year goal","t":"item","g":"news","e":"note","r":"Double the number of subscribers by June."},
     {"id":"news-day","n":"Send day","t":"item","g":"news","e":"note","r":"Goes out on the first Tuesday of the month, in the morning."},
-    {"id":"press-room","n":"Press room on the site","t":"item","g":"press","e":"building","r":"Page with contacts, high-resolution photos and background copy."},
+    {"id":"press-room","n":"Press room on the site","t":"item","g":"press","p":"overhaul","e":"building","r":"Page with contacts, high-resolution photos and background copy."},
     {"id":"press-list","n":"Journalist list","t":"item","g":"press","e":"building","r":"Gather, by subject, the contacts of those who have covered the organization."},
     {"id":"press-gear","n":"Recording equipment","t":"item","g":"press","e":"blocked","r":"Microphone and tripod bought; the shop delivers on Mar 17."},
     {"id":"press-training","n":"Interview training","t":"item","g":"press","e":"blocked","r":"Mock interviews and a review of the recording; waiting on the equipment."},
@@ -335,38 +352,37 @@ const EXEMPLO = {
     {"id":"press-kit","n":"Press kit","t":"item","g":"press","e":"building","r":"One page with the organization's figures, history and photos."},
     {"id":"press-requests","n":"Request queue","t":"item","g":"press","e":"building","r":"Log each journalist's request, with the deadline and who answered."},
     {"id":"press-clippings","n":"Clippings","t":"item","g":"press","e":"building","r":"Keep, month by month, what the press publishes about the organization."},
-    {"id":"press-policy","n":"Press policy","t":"item","g":"press","e":"done","r":"Rules for dealing with the press approved and published."},
+    {"id":"press-policy","n":"Press policy","t":"item","g":"press","e":"done","r":"Rules for dealing with the press approved and published.","by":"ana","doneOn":"2030-03-13"},
     {"id":"press-coffee","n":"Coffee with journalists","t":"item","g":"press","e":"note","r":"Set for Mar 20, with those who cover the neighborhood."},
-    {"id":"camp-points","n":"Collection points","t":"item","g":"campaign","e":"running","r":"Eight cafés and bakeries already take donations."},
-    {"id":"camp-poster","n":"Poster and sticker","t":"item","g":"campaign","e":"building","r":"The artwork for the door poster and the till sticker."},
-    {"id":"camp-page","n":"Campaign page","t":"item","g":"campaign","e":"building","r":"Explains what to donate, where to drop it off and until when."},
-    {"id":"camp-partners","n":"New partners","t":"item","g":"campaign","e":"building","r":"Visit the shops on the list and arrange the collection."},
-    {"id":"camp-tally","n":"Weekly tally","t":"item","g":"campaign","e":"building","r":"Add up each point's donations and publish the total."},
-    {"id":"camp-deadline","n":"Deadline","t":"item","g":"campaign","e":"note","r":"The collection runs until the end of June."},
-    {"id":"site-menu","n":"New menu","t":"item","g":"site","e":"building","r":"Cut the menu down to five entries and test it with three outside people before switching."},
-    {"id":"site-pages","n":"How-to-help pages","t":"item","g":"site","e":"building","r":"Rewrite donations, volunteering and partnerships, each with a single ask and one button."},
+    {"id":"camp-points","n":"Collection points","t":"item","g":"partners","p":"campaign","e":"running","r":"Eight cafés and bakeries already take donations.","labels":["Volunteers"]},
+    {"id":"camp-poster","n":"Poster and sticker","t":"item","g":"social","p":"campaign","e":"building","r":"The artwork for the door poster and the till sticker."},
+    {"id":"camp-page","n":"Campaign page","t":"item","g":"site","p":"campaign","e":"building","r":"Explains what to donate, where to drop it off and until when."},
+    {"id":"camp-partners","n":"New partners","t":"item","g":"partners","p":"campaign","e":"building","r":"Visit the shops on the list and arrange the collection."},
+    {"id":"camp-tally","n":"Weekly tally","t":"item","g":"partners","p":"campaign","e":"building","r":"Add up each point's donations and publish the total.","labels":["Volunteers"]},
+    {"id":"camp-deadline","n":"Deadline","t":"item","g":"partners","p":"campaign","e":"note","r":"The collection runs until the end of June."},
+    {"id":"site-menu","n":"New menu","t":"item","g":"site","p":"overhaul","e":"building","r":"Cut the menu down to five entries and test it with three outside people before switching."},
+    {"id":"site-pages","n":"How-to-help pages","t":"item","g":"site","p":"overhaul","e":"building","r":"Rewrite donations, volunteering and partnerships, each with a single ask and one button.","labels":["Volunteers"]},
     {"id":"branch-posts","n":"Branch posts","t":"item","g":"branch","e":"running","r":"Two posts a week, with photos sent by the local team."},
     {"id":"branch-page","n":"Branch page","t":"item","g":"branch","e":"running","r":"Address, opening hours and services up to date."},
     {"id":"branch-flyers","n":"Flyers at the printer","t":"item","g":"branch","e":"blocked","u":true,"r":"The printer is running late; the flyers arrive next week."},
     {"id":"branch-handout","n":"Neighborhood handout","t":"item","g":"branch","e":"blocked","r":"Only starts when the flyers arrive."},
     {"id":"branch-stall","n":"Stall at the street market","t":"item","g":"branch","e":"blocked","r":"Saturday's stall needs the flyers to hand out."},
     {"id":"branch-guide","n":"Guide for the local team","t":"item","g":"branch","e":"building","r":"How to ask for a post, send a photo and flag an event."},
-    {"id":"hist-page","n":"Page live","t":"item","g":"hist","e":"done","r":"Timeline published."},
-    {"id":"es-pages","n":"Translation live","t":"item","g":"es","e":"done","r":"Main pages and news translated and reviewed."},
-    {"id":"sys-print","n":"Printable calendar","t":"item","g":"system","e":"blocked","u":true,"r":"The print version cuts off the last week of the month; waiting on the fix."},
-    {"id":"sys-colors","n":"Colors by area","t":"item","g":"system","e":"building","r":"Each area with its own color on the calendar, to read at a glance."},
-    {"id":"sys-archive","n":"Story archive","t":"item","g":"system","e":"building","r":"Take stories more than a year old off the main screen."}
+    {"id":"hist-page","n":"Page live","t":"item","g":"hist","e":"done","r":"Timeline published.","by":"caio","doneOn":"2030-03-08"},
+    {"id":"es-pages","n":"Translation live","t":"item","g":"site","p":"es","e":"done","r":"Main pages and news translated and reviewed.","by":"claude","doneOn":"2030-03-11"},
+    {"id":"sys-print","n":"Printable calendar","t":"item","g":"tools","e":"blocked","u":true,"r":"The print version cuts off the last week of the month; waiting on the fix."},
+    {"id":"sys-colors","n":"Colors by area","t":"item","g":"tools","e":"building","r":"Each area with its own color on the calendar, to read at a glance."},
+    {"id":"sys-archive","n":"Story archive","t":"item","g":"tools","e":"building","r":"Take stories more than a year old off the main screen."}
   ],
   "links": [
     {"a":"radar","b":"social","k":"feeds","note":"today's stories"},
     {"a":"social","b":"site","k":"feeds","note":"teasers for the news"},
     {"a":"seo","b":"ads","k":"feeds","note":"landing pages for the ads"},
     {"a":"seo","b":"news","k":"feeds","note":"articles for the issue"},
-    {"a":"campaign","b":"news","k":"feeds","note":"campaign teaser"},
-    {"a":"campaign","b":"press","k":"feeds","note":"copy for the local papers"},
+    {"a":"partners","b":"news","k":"feeds","note":"campaign teaser"},
+    {"a":"partners","b":"press","k":"feeds","note":"copy for the local papers"},
     {"a":"press","b":"seo","k":"feeds","note":"what journalists ask"},
-    {"a":"social","b":"es","k":"feeds","note":"posts with a Spanish version"},
-    {"a":"hist","b":"es","k":"feeds","note":"translated timeline"},
+    {"a":"hist","b":"site","k":"feeds","note":"timeline"},
     {"a":"site","b":"data","k":"feeds","note":"visits and searches"},
     {"a":"data","b":"seo","k":"feeds","note":"what people search for"},
     {"a":"social","b":"branch","k":"feeds","note":"post templates"},
@@ -385,6 +401,7 @@ const EXEMPLO = {
     {"a":"press-list","b":"press-clippings","k":"blocks"},
     {"a":"press-room","b":"press-kit","k":"blocks"},
     {"a":"camp-poster","b":"camp-partners","k":"blocks"},
+    {"a":"president","b":"news-list","k":"depends","note":"approve the privacy rule"},
     {"a":"claude","b":"ads-hours","k":"depends","note":"find the click hours"},
     {"a":"bruno","b":"press-gear","k":"depends","note":"take the delivery"},
     {"a":"bruno","b":"press-room","k":"depends","note":"publish"},
@@ -437,16 +454,23 @@ const EXEMPLO = {
 /* check:start — the rules of the data file. adapt/check.mjs reads this stretch to check a file outside the page. */
 function confereDados(d){ // returns the list of problems, in words; empty when the file is fine
   const p = [], diz = t => { if (p.length < 30) p.push(t); };
-  const TIPOS = ['project', 'item', 'person', 'system'], ESTADOS = ['running', 'building', 'blocked', 'done', 'note'], ELOS = ['feeds', 'blocks', 'depends'];
+  const TIPOS = ['sector', 'area', 'project', 'item', 'person', 'system'], ESTADOS = ['running', 'building', 'blocked', 'done', 'note'], ELOS = ['feeds', 'blocks', 'depends'];
   const txt = v => typeof v === 'string' && v.trim() !== '', obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
   const opc = (v, onde, campo) => { if (v != null && typeof v !== 'string') diz(`${onde}: "${campo}" must be text.`); };
-  const frases = (v, onde) => { if (v != null && !(Array.isArray(v) && v.every(x => typeof x === 'string'))) diz(`${onde}: "d" must be a list of texts.`); };
+  const frases = (v, onde, campo = 'd') => { if (v != null && !(Array.isArray(v) && v.every(x => typeof x === 'string'))) diz(`${onde}: "${campo}" must be a list of texts.`); };
+  const dia = (v, onde, campo) => { // a day as YYYY-MM-DD, so that the page can write it in the language of the data
+    if (v == null) return;
+    const x = typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(v + 'T00:00:00Z') : NaN;
+    if (isNaN(x) || !x.toISOString().startsWith(v)) diz(`${onde}: "${campo}" must be a day written as YYYY-MM-DD.`);
+  };
   if (!obj(d)) return ['The file must be a JSON object with the "nodes" list.'];
   if (!Array.isArray(d.nodes) && Array.isArray(d.nos)) return ['This file uses the old field names ("nos", "ligacoes"). Ask your AI assistant to write it again following the current guide (adapt/guide.txt).'];
   if (!Array.isArray(d.nodes) || !d.nodes.length) return ['The "nodes" list is missing, with the areas, the people and the items.'];
-  const ids = new Map();
+  const tem = t => d.nodes.some(n => obj(n) && n.t === t);
+  if (tem('project') && !tem('sector') && !tem('area')) return ['This file uses the earlier format, in which an area was a "project" and there were no sectors. Ask your AI assistant to write it again following the current guide (adapt/guide.txt).'];
+  const ids = new Map(), nome = (n, i) => `nodes[${i}]` + (obj(n) && txt(n.id) ? ` "${n.id}"` : '');
   d.nodes.forEach((n, i) => {
-    const onde = `nodes[${i}]` + (obj(n) && txt(n.id) ? ` "${n.id}"` : '');
+    const onde = nome(n, i);
     if (!obj(n)){ diz(`${onde}: must be an object.`); return; }
     if (!txt(n.id)) diz(`${onde}: the "id" is missing.`);
     else if (n.id === 'core') diz(`${onde}: the id "core" is reserved for the central point.`);
@@ -455,17 +479,38 @@ function confereDados(d){ // returns the list of problems, in words; empty when 
     if (!txt(n.n)) diz(`${onde}: the name ("n") is missing.`);
     if (!TIPOS.includes(n.t)) diz(`${onde}: "t" must be ${TIPOS.join(', ')}.`);
     if (n.e != null && !ESTADOS.includes(n.e)) diz(`${onde}: "e" must be ${ESTADOS.join(', ')}.`);
+    if (n.t === 'area' && !txt(n.g)) diz(`${onde}: an area needs "g", the id of its sector.`);
     if (n.t === 'item' && !txt(n.g)) diz(`${onde}: an item needs "g", the id of the area it belongs to.`);
-    opc(n.r, onde, 'r'); frases(n.d, onde);
+    if (n.t === 'item' && n.e == null) diz(`${onde}: an item needs "e", its state.`);
+    opc(n.r, onde, 'r'); frases(n.d, onde); opc(n.paused, onde, 'paused'); frases(n.labels, onde, 'labels');
+    dia(n.asOf, onde, 'asOf'); dia(n.doneOn, onde, 'doneOn');
+    if (n.does != null && !(Array.isArray(n.does) && n.does.every(x => obj(x) && txt(x.n) && (x.every == null || typeof x.every === 'string'))))
+      diz(`${onde}: "does" must be a list of routines, each with "n" (the name) and, if there is one, "every" (the rhythm, as text).`);
   });
+  const aponta = (n, i, campo, id, tipo) => { // the id in this field must exist and be of the right type
+    const onde = `${nome(n, i)}: "${campo}"`;
+    if (!ids.has(id)) diz(`${onde} points to "${id}", which does not exist.`);
+    else if (d.nodes[ids.get(id)].t !== tipo) diz(`${onde} must be the id of a node with "t": "${tipo}" ("${id}" is not).`);
+  };
   d.nodes.forEach((n, i) => {
-    if (!obj(n) || n.g == null) return;
-    if (n.g === n.id) diz(`nodes[${i}] "${n.id}": "g" points to the node itself.`);
-    else if (!ids.has(n.g)) diz(`nodes[${i}] "${n.id}": "g" points to "${n.g}", which does not exist.`);
+    if (!obj(n)) return;
+    if (n.g != null){
+      if (n.t === 'area') aponta(n, i, 'g', n.g, 'sector');
+      else if (n.t === 'item') aponta(n, i, 'g', n.g, 'area');
+      else if (TIPOS.includes(n.t)) diz(`${nome(n, i)}: "g" is only for areas and items.`);
+    }
+    if (n.t === 'item' && n.p != null) aponta(n, i, 'p', n.p, 'project');
+    if (n.t === 'item' && n.by != null) aponta(n, i, 'by', n.by, 'person');
+    if (n.t === 'area' && n.who != null){
+      if (Array.isArray(n.who)) n.who.forEach(q => aponta(n, i, 'who', q, 'person'));
+      else diz(`${nome(n, i)}: "who" must be a list of ids of people.`);
+    }
   });
-  const areas = d.nodes.filter(n => obj(n) && n.t === 'project').length;
-  if (!areas) diz('There must be at least one area (a node with "t": "project").');
+  const conta = t => d.nodes.filter(n => obj(n) && n.t === t).length, areas = conta('area');
+  if (!areas) diz('There must be at least one area (a node with "t": "area").');
   if (areas > 60) diz(`There are ${areas} areas; the map holds up to 60.`);
+  if (conta('sector') > 12) diz(`There are ${conta('sector')} sectors; the map holds up to 12.`);
+  if (conta('project') > 20) diz(`There are ${conta('project')} projects; the map holds up to 20.`);
   if (d.nodes.length > 1200) diz(`There are ${d.nodes.length} nodes; the map holds up to 1200.`);
   const existe = id => ids.has(id) || id === 'core';
   if (d.links != null && !Array.isArray(d.links)) diz('"links" must be a list.');
@@ -523,7 +568,8 @@ const BASE = MEUS.dados || EXEMPLO;
 // Only the fields of the model go into the map: the engine keeps its own calculations on each node, and an extra field with the same name would confuse it.
 const ESTADO_EM = BASE.asOf || '', DATAS = (BASE.dates || []).map(({q, t, n}) => ({q, t, n}));
 const LIGACOES = (BASE.links || []).map(({a, b, k, note}) => ({a, b, k, note}));
-const NOS = [{n:BASE.lang === 'pt' ? 'Equipe' : 'Team', ...BASE.core, id:'core', t:'core'}, ...BASE.nodes].map(({id, n, t, g, e, u, r, d}) => ({id, n, t, g, e, u, r, d})); // the core is the first point: the star at the center
+const NOS = [{n:BASE.lang === 'pt' ? 'Equipe' : 'Team', ...BASE.core, id:'core', t:'core'}, ...BASE.nodes]
+  .map(({id, n, t, g, e, u, r, d, p, who, does, labels, paused, by, doneOn, asOf}) => ({id, n, t, g, e:t === 'item' ? e : undefined, u, r, d, p, who, does, labels, paused, by, doneOn, asOf})); // the core is the first point: the star at the center
 const LINGUA_DADOS = BASE.lang; // "pt" shows the page in Portuguese
 
 /* ======================================================================
@@ -536,8 +582,10 @@ const PT = {
   'Project panorama': 'Panorama dos projetos', 'as of': 'estado em', 'Search ( / )': 'Buscar ( / )', 'Search for a point on the map': 'Buscar ponto no mapa',
   'More': 'Mais', 'Filters and legend': 'Filtros e legenda', 'Who has it': 'Está com', 'Coming dates': 'Próximas datas', 'Always show': 'Mostrar sempre',
   'Tour': 'Passeio', 'Start the tour': 'Começar o passeio', 'How to read it': 'Como ler',
-  "A planet is a project; its moons are that project's items. More moons, bigger planet. The projects are spread over three orbits.": 'Planeta é projeto; as luas são os itens dele. Mais luas, planeta maior. Os projetos se repartem em três órbitas.',
-  'At the center, the team around the star. The satellites are the systems; the small rocks are dates and notes.': 'No centro, a equipe em volta da estrela. Os satélites são os sistemas; as pedras pequenas, datas e notas.',
+  "A planet is an area; the satellites around it are that area's tasks. More tasks, bigger planet. A dark planet is paused.": 'Planeta é área; os satélites em volta são as tarefas dela. Mais tarefas, planeta maior. Planeta escuro está pausado.',
+  'The arc on the outside is a sector: it gathers the planets of that sector.': 'O arco do lado de fora é um setor: ele reúne os planetas daquele setor.',
+  'Lilac station': 'Estação lilás', ': a project; its threads go to the tasks of that project, whatever the area.': ': um projeto; os fios vão até as tarefas dele, seja qual for a área.',
+  'At the center, the team around the star. The antennas are the systems; the small rocks are dates and notes.': 'No centro, a equipe em volta da estrela. As antenas são os sistemas; as pedras pequenas, datas e notas.',
   'Blue thread': 'Fio azul', ': one feeds the other; the pulse runs in that direction.': ': um alimenta o outro; o pulso corre no sentido.',
   'Red dashes': 'Tracejado vermelho', ': one holds the other up.': ': um segura o outro.',
   'Gold thread': 'Fio dourado', ': that person has it.': ': está com a pessoa.',
@@ -546,10 +594,12 @@ const PT = {
   'On the tour (P key), the scene moves on its own from system to system and shows the lists of each one; any key or click ends it.': 'No passeio (tecla P), a cena anda sozinha de sistema em sistema e mostra as listas de cada um; qualquer tecla ou clique encerra.',
   'Details of the selected point': 'Detalhes do ponto selecionado', 'Filter by state': 'Filtrar por estado',
   'Running': 'Rodando', 'In progress': 'Em construção', 'Waiting on someone': 'Esperando alguém', 'Done': 'Concluído', 'Date or note': 'Data ou nota',
-  'Core': 'Núcleo', 'Project': 'Projeto', 'Person': 'Pessoa', 'System': 'Sistema',
+  'Core': 'Núcleo', 'Sector': 'Setor', 'Area': 'Área', 'Project': 'Projeto', 'Person': 'Pessoa', 'System': 'Sistema',
   'Part of': 'Faz parte de', 'Waiting for': 'Espera por', 'Holding up': 'Segura', 'Feeds': 'Alimenta', 'Receives from': 'Recebe de', 'With this person': 'Com esta pessoa', 'Contains': 'Contém',
+  'In charge': 'Responsável', 'In charge of': 'Responde por', 'Routines': 'Rotinas', 'Tasks': 'Tarefas', 'Areas': 'Áreas', 'paused': 'pausada', 'Paused': 'Pausada',
+  'Updated on {0}': 'Atualizado em {0}', 'no update yet': 'sem atualização', 'No update yet': 'Sem atualização', 'Done on {0}': 'Concluído em {0}', "On {0}'s list": 'Na lista de {0}', 'Project: {0}': 'Projeto: {0}',
   'Urgent': 'Urgente', 'Close details': 'Fechar detalhes', 'See more': 'Ver mais', 'State': 'Estado',
-  'Who feeds whom': 'Quem alimenta quem', 'Who has what': 'Com quem está', 'What blocks what': 'O que trava', 'All names': 'Todos os nomes', 'Spin': 'Girar',
+  'Who feeds whom': 'Quem alimenta quem', 'Who has what': 'Com quem está', 'What blocks what': 'O que trava', 'Projects': 'Projetos', 'All names': 'Todos os nomes', 'Spin': 'Girar',
   'Nothing found.': 'Nada encontrado.', 'and {0} more': 'e mais {0}', 'in {0}': 'em {0}',
 };
 const tr = (s, ...v) => { let x = (LINGUA === 'pt' && PT[s]) || s; v.forEach((a, i) => { x = x.replace('{' + i + '}', () => a); }); return x; };
@@ -583,12 +633,14 @@ function el(tag, attrs, ...filhos){
 const COR = {
   running:[247,238,214], building:[92,196,207], blocked:[255,84,72], done:[104,134,137],
   note:[132,158,160], person:[236,184,96], system:[176,200,204], core:[236,184,96],
+  area:[186,180,172], sector:[176,200,204], project:[185,160,250], // an area has no state: its planet is neutral, and the color of the states stays on the tasks
   fluxo:[92,196,207]
 };
 const NOME_ESTADO = {running:tr('Running'), building:tr('In progress'), blocked:tr('Waiting on someone'), done:tr('Done'), note:tr('Date or note')};
-const NOME_TIPO = {core:tr('Core'), project:tr('Project'), item:tr('Item'), person:tr('Person'), system:tr('System')};
-const RAIO = {core:22, project:11.5, system:10, person:10, item:5.6};
-const corDe = n => n.t === 'person' ? COR.person : n.t === 'system' ? COR.system : n.t === 'core' ? COR.core : (COR[n.e] || COR.note);
+const NOME_TIPO = {core:tr('Core'), sector:tr('Sector'), area:tr('Area'), project:tr('Project'), item:tr('Item'), person:tr('Person'), system:tr('System')};
+const RAIO = {core:22, sector:3.4, area:11.5, project:11, system:10, person:10, item:4.9};
+const corDe = n => n.t === 'item' ? COR[n.e] || COR.note : COR[n.t];
+const dataCurta = iso => new Date(iso + 'T00:00:00').toLocaleDateString(LINGUA === 'pt' ? 'pt-BR' : 'en-US', LINGUA === 'pt' ? {day:'2-digit', month:'2-digit', year:'numeric'} : {day:'numeric', month:'short', year:'numeric'});
 const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
 /* ---------- graph ---------- */
@@ -601,6 +653,17 @@ for (const n of NOS){
   n.al = 0; n.alAlvo = 1;
   if (n.g) L.push({a:n.g, b:n.id, k:'part'});
   else if (n.t !== 'core') L.push({a:'core', b:n.id, k:'part'});
+  if (n.p) L.push({a:n.p, b:n.id, k:'proj'});
+  if (n.t === 'area') for (const q of n.who || []) L.push({a:q, b:n.id, k:'resp'});
+}
+const fio = l => l.k !== 'part' && l.k !== 'resp'; // the links that are drawn; the other two only show in the panels and when something is chosen
+/* The line under the name. On a person, the day their tasks were last updated: it only makes sense when the file brings it for
+   someone, and then whoever is in charge of an area and has no date shows as such. On an area, the pause. */
+const COM_DIA = NOS.some(n => n.t === 'person' && n.asOf);
+const diaDe = n => n.t !== 'person' || !COM_DIA ? '' : n.asOf ? dataCurta(n.asOf) : NOS.some(a => a.t === 'area' && (a.who || []).includes(n.id)) ? tr('no update yet') : '';
+for (const n of NOS){
+  n.rotulo = n.t === 'sector' ? n.n.toUpperCase() : n.n.length > 36 ? n.n.slice(0, 34).trimEnd() + '…' : n.n; // the map shows a long name cut; the panels show it whole
+  n.sub = n.t === 'area' && n.paused ? tr('paused') + ' · ' + n.paused : diaDe(n);
 }
 for (const l of LIGACOES){
   if (!porId.has(l.a) || !porId.has(l.b)){ console.warn('Link with an unknown id:', l); continue; }
@@ -612,7 +675,7 @@ for (const l of L){
   l.fase = Math.random();
 }
 for (const n of NOS) n.grau = n.lig.length;
-/* ---------- layout: team at the center, projects around it, items orbiting their project ---------- */
+/* ---------- layout: team at the center, areas around it side by side with the others of their sector, items orbiting their area ---------- */
 let semente = 20261221;
 const sorteio = () => { semente |= 0; semente = semente + 0x6D2B79F5 | 0;
   let t = Math.imul(semente ^ semente >>> 15, 1 | semente); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
@@ -620,44 +683,78 @@ const sorteio = () => { semente |= 0; semente = semente + 0x6D2B79F5 | 0;
 
 const R_PROJETOS = 330, R_EQUIPE = 120;
 const ORDEM = ['blocked', 'building', 'running', 'done', 'note'];
-const PLANETAS = NOS.filter(n => n.t === 'project' || NOS.some(m => m.g === n.id));
+const SETORES = NOS.filter(n => n.t === 'sector'), PLANETAS = SETORES.flatMap(s => NOS.filter(n => n.t === 'area' && n.g === s.id));
 const CENTRO = {x:0, y:0, z:0}, EX = [1, 0, 0], EZ = [0, 0, 1];
 const CUP_A = .22, CUP_B = .25, GOLD_H0 = 45, GOLD_HD = .24;
-const emRoda = (lista, raio, c, e1 = EX, e2 = EZ) => lista.forEach((n, i) => { // points in a ring around c, in the plane (e1, e2)
-  const a = i*2*Math.PI/lista.length - Math.PI/2, p = raio*Math.cos(a), q = raio*Math.sin(a);
+const emRoda = (lista, raio, c, e1 = EX, e2 = EZ, fase = 0) => lista.forEach((n, i) => { // points in a ring around c, in the plane (e1, e2)
+  const a = i*2*Math.PI/lista.length - Math.PI/2 + fase, p = raio*Math.cos(a), q = raio*Math.sin(a);
   n.x = c.x + p*e1[0] + q*e2[0]; n.y = c.y + p*e1[1] + q*e2[1]; n.z = c.z + p*e1[2] + q*e2[2];
 });
 emRoda(NOS.filter(n => n.t === 'core'), 0, CENTRO);
-emRoda(NOS.filter(n => n.t !== 'core' && !n.g && !PLANETAS.includes(n)), R_EQUIPE, CENTRO);
+emRoda(NOS.filter(n => n.t === 'person' || n.t === 'system'), R_EQUIPE, CENTRO);
 /* Three orbits around the star, almost in the same plane but not equal: each one is an ellipse (with the star at one of
-   the foci, so the loop sits off to one side) and has a very slight tilt. The projects alternate between the three, so
-   that neighbors never land on the same one. e1 is the direction in which the plane of the orbit cuts the base plane, e2
-   the tilted direction. The moons turn in the plane of their planet's orbit. */
+   the foci, so the loop sits off to one side) and has a very slight tilt. The areas alternate between the three, so
+   that neighbors never land on the same one. Going around, the areas of a sector come one after the other, and a gap
+   separates one sector from the next. e1 is the direction in which the plane of the orbit cuts the base plane, e2
+   the tilted direction. The tasks go around in the plane of their planet's orbit. */
 const ORBITAS = [{a:252, e:.09, w:.5, inc:.045, no:.3}, {a:306, e:.07, w:1.1, inc:-.03, no:2.2}, {a:362, e:.08, w:.2, inc:.055, no:4}];
 for (const o of ORBITAS){ const c = Math.cos(o.no), s = Math.sin(o.no); o.e1 = [c, 0, s]; o.e2 = [-s*Math.cos(o.inc), -Math.sin(o.inc), c*Math.cos(o.inc)]; }
 const raioEm = (o, az) => o.a*(1 - o.e*o.e)/(1 + o.e*Math.cos(az - o.w)); // distance from the orbit to the star in the direction az
+const VAO = SETORES.length > 1 ? .75 : 0; // the gap between sectors, measured in planets
+const PASSO = 2*Math.PI/(SETORES.reduce((q, s) => q + Math.max(1, PLANETAS.filter(p => p.g === s.id).length), 0) + VAO*SETORES.length);
+{ let vez = 0;
+  for (const s of SETORES){ // each sector takes a slice of the circle; its planets sit in the middle of equal parts of it
+    const meus = PLANETAS.filter(p => p.g === s.id), q = Math.max(1, meus.length);
+    meus.forEach((p, i) => { p.az = (vez + i)*PASSO - Math.PI/2; });
+    s.az0 = (vez - .42)*PASSO - Math.PI/2; s.az1 = (vez + q - 1 + .42)*PASSO - Math.PI/2; vez += q + VAO;
+  } }
 PLANETAS.forEach((p, i) => {
-  const o = p.orb = ORBITAS[i === PLANETAS.length - 1 ? 1 : i % 3], az = i*2*Math.PI/PLANETAS.length - Math.PI/2;
+  const o = p.orb = ORBITAS[i === PLANETAS.length - 1 ? 1 : i % 3], az = p.az;
   const r = raioEm(o, az), a = r*Math.cos(az - o.no), b = r*Math.sin(az - o.no);
   p.x = a*o.e1[0] + b*o.e2[0]; p.y = b*o.e2[1]; p.z = a*o.e1[2] + b*o.e2[2];
-  p.luas = NOS.filter(n => n.g === p.id && !PLANETAS.includes(n)).sort((a, b) => ORDEM.indexOf(a.e) - ORDEM.indexOf(b.e));
+  p.luas = NOS.filter(n => n.g === p.id).sort((a, b) => ORDEM.indexOf(a.e) - ORDEM.indexOf(b.e));
   p.raio = 10 + Math.sqrt(p.luas.length)*3.3;
   p.orbita = p.luas.length ? p.raio + 18 + p.luas.length*1.4 : 0;
   emRoda(p.luas, p.orbita, p, o.e1, o.e2);
 });
-for (const n of NOS) n.sis = n.g && !PLANETAS.includes(n) ? porId.get(n.g) : n; // the system of the point: the planet it orbits, or itself
+for (const n of NOS) n.sis = n.t === 'item' ? porId.get(n.g) : n; // the system of the point: the planet it orbits, or itself
+// each sector is an arc just outside its planets; the point that stands for it is the middle of the arc, and the camera aims at the middle of the planets
+const R_SETOR = Math.max(...PLANETAS.map(p => Math.hypot(p.x, p.z) + p.orbita)) + 16;
+const media = lista => { const m = {x:0, y:0, z:0}; for (const n of lista) for (const c in m) m[c] += n[c]/lista.length; return m; };
+for (const s of SETORES){
+  const az = (s.az0 + s.az1)/2, meus = PLANETAS.filter(p => p.g === s.id);
+  s.x = R_SETOR*Math.cos(az); s.y = 0; s.z = R_SETOR*Math.sin(az);
+  if (meus.length) s.mira = media(meus);
+}
+/* A project crosses the areas, so it has no orbit: it floats above the plane, between the team and the first orbit, and a thread
+   goes from it to each task. It stays on the side where its tasks are, in line with the gap between two planets, so as not to
+   cover any of them; two projects never share a gap. */
+const PROJETOS = NOS.filter(n => n.t === 'project'), H_PROJETO = 200;
+{ const vaos = PLANETAS.map((p, i) => { const q = PLANETAS[i + 1]; return (p.az + (q ? q.az : PLANETAS[0].az + 2*Math.PI))/2; }), r = (R_EQUIPE + ORBITAS[0].a)/2;
+  let livres = [], andar = -1;
+  PROJETOS.forEach((p, i) => {
+    p.tarefas = NOS.filter(n => n.p === p.id).sort((a, b) => ORDEM.indexOf(a.e) - ORDEM.indexOf(b.e));
+    if (!livres.length){ livres = [...vaos]; andar++; } // more projects than gaps: the next ones go one floor up
+    const m = media(p.tarefas), quer = Math.hypot(m.x, m.z) > 1 ? Math.atan2(m.z, m.x) : i*2*Math.PI/PROJETOS.length;
+    const longe = az => 1 - Math.cos(az - quer), az = livres.reduce((a, b) => longe(b) < longe(a) ? b : a);
+    livres.splice(livres.indexOf(az), 1);
+    p.x = r*Math.cos(az); p.y = -H_PROJETO - andar*45; p.z = r*Math.sin(az);
+  }); }
 
 /* ---------- threads: the path of each link in space ----------
    Inside a system, a straight line. Between systems, a curve that rises from the plane:
    the flows rise almost straight up and close a dome over the center (the farther apart
-   the two points, the higher the arc: those that cross the map rise higher than the radius of the ring),
-   and each person's threads rise like a fountain and open out on arrival, like a dendrite. */
-for (const l of L){
-  if (l.k === 'part') continue;
+   the two points, the higher the arc: those that cross the map rise higher than the radius of the ring;
+   each person's threads rise like a fountain and open out on arrival, like a dendrite, and those of a project, which is
+   already up there, leave it almost flat and come down on the task). */
+function curva(l){ // the four points of the thread, from where its two ends are now
   const A = l.A, B = l.B, d = Math.hypot(B.x - A.x, B.y - A.y, B.z - A.z);
   let p1, p2;
-  l.longa = A.sis !== B.sis;
   if (!l.longa){ p1 = [A.x + (B.x - A.x)/3, A.y, A.z + (B.z - A.z)/3]; p2 = [B.x + (A.x - B.x)/3, B.y, B.z + (A.z - B.z)/3]; }
+  else if (l.k === 'proj'){
+    p1 = [A.x + (B.x - A.x)*.45, A.y - 12, A.z + (B.z - A.z)*.45];
+    p2 = [B.x + (A.x - B.x)*.1, B.y + (A.y - B.y)*.6, B.z + (A.z - B.z)*.1];
+  }
   else if (l.k === 'depends'){
     const S = B.sis, h = GOLD_H0 + d*GOLD_HD;
     p1 = [A.x + (S.x - A.x)*.25, A.y - h, A.z + (S.z - A.z)*.25];
@@ -668,10 +765,28 @@ for (const l of L){
     p2 = [B.x*(1 - g), B.y - h, B.z*(1 - g)];
   }
   l.c = [A.x, A.y, A.z, ...p1, ...p2, B.x, B.y, B.z];
+  return d;
+}
+for (const l of L){
+  if (!fio(l)) continue;
+  l.longa = l.A.sis !== l.B.sis;
+  l.vel = limita(95/curva(l), .1, .5);
   l.seg = l.longa ? 20 : 2;
   l.xy = new Float32Array(2*(l.seg + 1));
-  l.vel = limita(95/d, .1, .5);
   l.al = 0;
+}
+/* The tasks go around their planet, slowly, the farther out the slower, and the threads tied to them follow. They stop while a point is
+   chosen, so that the names can be read, and when the spin is off. */
+const FIOS_DE_TAREFA = L.filter(l => fio(l) && (l.A.t === 'item' || l.B.t === 'item'));
+let embalo = 0; // from 0 (still) to 1 (at full speed): they start and stop gently
+function gravita(dt){
+  embalo += ((camada.giro && !sel ? 1 : 0) - embalo)*(1 - Math.exp(-dt/600));
+  if (embalo < .01) return;
+  for (const p of PLANETAS) if (p.luas.length){
+    p.fase = (p.fase || 0) + dt*.001*embalo*.075*Math.pow(40/p.orbita, 1.5);
+    emRoda(p.luas, p.orbita, p, p.orb.e1, p.orb.e2, p.fase);
+  }
+  FIOS_DE_TAREFA.forEach(curva);
 }
 const RAIO_MUNDO = Math.max(...NOS.map(n => Math.hypot(n.x, n.y, n.z)));
 
@@ -686,7 +801,7 @@ const cam = {yaw:0, pitch:.62, dist:2400, tx:0, ty:0, tz:0};
 const alvo = {yaw:0, pitch:.62, dist:1000, tx:0, ty:0, tz:0};
 let distBase = 1000;
 let pitchBase = .62;
-const camada = {feeds:true, blocks:true, depends:true, pulsos:!reduzMov, rotulos:false, giro:!reduzMov};
+const camada = {feeds:true, blocks:true, depends:true, proj:true, pulsos:!reduzMov, rotulos:false, giro:!reduzMov};
 let sel = null, sobre = null, fEstado = null, fPessoa = null, modoFoco = null;
 let ultimaInteracao = -1e9, tempo = 0, ultimo = 0, inicio = 0;
 
@@ -709,26 +824,28 @@ const tom = (c, k) => `rgb(${Math.min(255, c[0]*k) | 0},${Math.min(255, c[1]*k) 
 const disco = (g, R, x = 0, y = 0) => { g.beginPath(); g.arc(x, y, R, 0, 6.2832); };
 
 /* ---------- bodies ----------
-   A star at the center; planets with bands and an atmosphere; moons with craters; dates and notes as asteroids; systems as
-   satellites, with solar panels; people as figures with a star's glow. The states are still the ones in the legend:
-   fully lit (running), half lit (in progress), a bar (waiting on someone) and a check mark (done).
-   They all sit on a single canvas (the atlas), and each drawing already carries the glow around it. Planets with no mark on top are drawn with the light coming from the left
+   A star at the center; planets with bands and an atmosphere; tasks as satellites, with solar panels; projects as space stations;
+   systems as antennas; dates and notes as asteroids; people as figures with a star's glow; a sector, only a bead on its arc.
+   Planets are neutral, and dark when the area is paused. The states are on the round body of the satellites, with the same signs as in
+   the legend: fully lit (running), half lit (in progress), a bar (waiting on someone) and a check mark (done).
+   They all sit on a single canvas (the atlas), and each drawing already carries the glow around it. Planets are drawn with the light coming from the left
    and turned, in the scene, toward the star. */
 function globo(g, R, c, lx, ly){ // fills the current path as a sphere lit from (lx, ly)
   const gr = g.createRadialGradient(R*lx*.6, R*ly*.6, R*.08, R*lx*.15, R*ly*.15, R*1.3);
   gr.addColorStop(0, tom(c, 1.15)); gr.addColorStop(.45, tom(c, 1)); gr.addColorStop(1, tom(c, .4));
   g.fillStyle = gr; g.fill();
 }
-function crateras(g, R, q){
-  for (let i = 0; i < q; i++){
-    const a = sorteio()*6.2832, d = sorteio()*.6*R, r = (.11 + sorteio()*.13)*R, x = d*Math.cos(a), y = d*Math.sin(a);
-    disco(g, r, x, y); g.fillStyle = 'rgba(0,0,0,.17)'; g.fill();
-    g.beginPath(); g.arc(x, y, r, -.9, .9); g.lineWidth = R*.04; g.strokeStyle = 'rgba(255,255,255,.2)'; g.stroke();
-  }
+function painel(g, x, y, w, h, c, armacao){ // solar panel; armacao: only the frame, still to be filled
+  if (!armacao){ const l = g.createLinearGradient(x, y, x + w, y + h); l.addColorStop(0, tom(c, 1.1)); l.addColorStop(1, tom(c, .5)); g.fillStyle = l; g.fillRect(x, y, w, h); }
+  g.strokeStyle = armacao ? rgba(c, .9) : 'rgba(6,16,24,.6)'; g.lineWidth = h*.07; g.beginPath();
+  for (let k = 1; k < 3; k++){ g.moveTo(x + w*k/3, y); g.lineTo(x + w*k/3, y + h); }
+  g.moveTo(x, y + h/2); g.lineTo(x + w, y + h/2); g.stroke();
+  if (armacao) g.strokeRect(x, y, w, h);
 }
-function corpoDe(n){
-  const R = n.t === 'item' || n.t === 'person' ? 20 : 40, c = n.cor, sinal = n.e === 'blocked' || n.e === 'done';
-  const brilho = R*(n.t === 'item' ? 1.7 : 2.1), gira = n.t === 'project' && !sinal; // only the planets turn toward the star: on the moons, which are small, it does not show
+const COR_PAINEL = {...COR, running:[104, 156, 206]}; // the panels take the color of the state; on what is running, the usual blue
+function corpoDe(n, jeito){ // jeito: 0, 1 or 2, so that the satellites do not all lie the same way
+  const R = n.t === 'item' || n.t === 'person' || n.t === 'sector' ? 20 : 40, c = n.paused ? n.cor.map(v => v*.36) : n.cor;
+  const brilho = R*(n.t === 'item' ? 1.7 : 2.1), gira = n.t === 'area'; // only the planets turn toward the star
   let margem = brilho/R + .05, desenha;
   if (n.t === 'core'){ desenha = g => { // star: corona, hot disc at the core, granulation
     const co = g.createRadialGradient(0, 0, R*.85, 0, 0, R*1.75);
@@ -748,41 +865,58 @@ function corpoDe(n){
     disco(g, R*.5, 0, -R*.55); g.fill();
     g.beginPath(); g.arc(0, R*.95, R*.9, Math.PI, 0); g.closePath(); g.fill();
   }; }
-  else if (n.t === 'system'){ desenha = g => { // satellite: body, two solar panels and an antenna
-    const pa = [96, 150, 196];
-    g.fillStyle = tom(c, .62); g.fillRect(-R*1.95, -R*.06, R*3.9, R*.12);
-    for (const s of [-1, 1]){
-      const x = s > 0 ? R*1.02 : -R*1.95, w = R*.93, l = g.createLinearGradient(x, -R*.5, x + w, R*.5);
-      l.addColorStop(0, tom(pa, 1.1)); l.addColorStop(1, tom(pa, .55));
-      g.fillStyle = l; g.fillRect(x, -R*.52, w, R*1.04);
-      g.strokeStyle = 'rgba(8,20,30,.55)'; g.lineWidth = R*.045; g.beginPath();
-      for (let k = 1; k < 3; k++){ g.moveTo(x + w*k/3, -R*.52); g.lineTo(x + w*k/3, R*.52); }
-      g.moveTo(x, 0); g.lineTo(x + w, 0); g.stroke();
-    }
-    const b = g.createLinearGradient(-R*.7, -R*.7, R*.7, R*.7); b.addColorStop(0, tom(c, 1.12)); b.addColorStop(1, tom(c, .6));
-    g.beginPath(); g.roundRect(-R*.74, -R*.74, R*1.48, R*1.48, R*.3); g.fillStyle = b; g.fill();
-    disco(g, R*.3); g.fillStyle = 'rgba(8,20,30,.35)'; g.fill();
-    g.beginPath(); g.moveTo(0, -R*.74); g.lineTo(R*.3, -R*1.2); g.lineWidth = R*.07; g.strokeStyle = tom(c, .9); g.stroke();
-    disco(g, R*.11, R*.3, -R*1.2); g.fillStyle = tom(c, 1.1); g.fill();
+  else if (n.t === 'system'){ desenha = g => { // antenna: a dish turned to the sky, on its foot
+    g.lineCap = 'round'; g.strokeStyle = tom(c, .55); g.lineWidth = R*.13;
+    g.beginPath(); g.moveTo(-R*.5, R*1.15); g.lineTo(0, R*.3); g.lineTo(R*.5, R*1.15); g.moveTo(0, R*.3); g.lineTo(0, R*1.15); g.stroke();
+    g.rotate(.5);
+    const b = g.createLinearGradient(-R, 0, R, 0); b.addColorStop(0, tom(c, .5)); b.addColorStop(1, tom(c, .85));
+    g.beginPath(); g.arc(0, -R*.3, R*1.05, 0, Math.PI); g.closePath(); g.save(); g.scale(1, .8); g.fillStyle = b; g.fill(); g.restore(); // the back of the dish
+    const d = g.createRadialGradient(-R*.3, -R*.4, R*.1, 0, -R*.3, R*1.1); d.addColorStop(0, tom(c, .55)); d.addColorStop(1, tom(c, 1.15));
+    g.beginPath(); g.ellipse(0, -R*.26, R*1.05, R*.36, 0, 0, 6.2832); g.fillStyle = d; g.fill(); g.lineWidth = R*.05; g.strokeStyle = 'rgba(255,255,255,.6)'; g.stroke();
+    g.strokeStyle = tom(c, .95); g.lineWidth = R*.06; g.beginPath(); g.moveTo(-R*.62, -R*.22); g.lineTo(0, -R*1.15); g.lineTo(R*.62, -R*.22); g.stroke();
+    disco(g, R*.14, 0, -R*1.15); g.fillStyle = '#fff'; g.fill();
+  }; }
+  else if (n.t === 'item' && n.e !== 'note'){ margem = 2.75; desenha = g => { // satellite: the body with the sign of the state and two solar panels
+    const pa = COR_PAINEL[n.e] || COR.note, meia = n.e === 'building';
+    g.save(); g.rotate([-.5, .38, -.12][jeito]);
+    g.fillStyle = '#9fb0ba'; g.fillRect(-R*1.4, -R*.09, R*2.8, R*.18);
+    painel(g, -R*2.5, -R*.62, R*1.25, R*1.24, pa, false); painel(g, R*1.25, -R*.62, R*1.25, R*1.24, pa, meia); // in progress: the second panel is still a frame
+    g.strokeStyle = '#c9d6dd'; g.lineWidth = R*.1; g.beginPath(); g.moveTo(0, -R*.9); g.lineTo(0, -R*1.45); g.stroke(); disco(g, R*.15, 0, -R*1.5); g.fillStyle = '#eef4f6'; g.fill();
+    g.restore();
+    disco(g, R); g.fillStyle = meia ? '#0a1a22' : tom(c, 1); g.fill();
+    g.save(); g.beginPath(); g.arc(0, 0, R, meia ? Math.PI/2 : 0, meia ? Math.PI*1.5 : 6.2832); g.closePath(); globo(g, R, c, -.6, -.6); g.restore();
+    disco(g, R); g.lineWidth = R*.12; g.strokeStyle = meia ? rgba(c, .9) : 'rgba(255,255,255,.55)'; g.stroke();
+    if (n.e === 'blocked'){ g.fillStyle = '#fff'; g.fillRect(-R*.6, -R*.18, R*1.2, R*.36); }
+    if (n.e === 'done'){ g.beginPath(); g.moveTo(-R*.45, 0); g.lineTo(-R*.1, R*.35); g.lineTo(R*.45, -R*.35); g.lineWidth = R*.2; g.strokeStyle = '#fff'; g.stroke(); }
+  }; }
+  else if (n.t === 'sector'){ desenha = g => { disco(g, R); g.fillStyle = rgba(c, 1); g.fill(); }; }
+  else if (n.t === 'project'){ desenha = g => { // space station: a ring with lit windows around a hub, crossed by a mast
+    const aro = (a, b, l, cor) => { g.beginPath(); g.ellipse(0, 0, R*1.4, R*.52, 0, a, b); g.lineWidth = l; g.strokeStyle = cor; g.stroke(); };
+    const luzes = (a, b, q) => { for (let i = 0; i < q; i++){ const x = a + (b - a)*(i + .5)/q; disco(g, R*.055, R*1.4*Math.cos(x), R*.52*Math.sin(x)); g.fillStyle = '#fff3c9'; g.fill(); } };
+    g.rotate(-.24); g.lineCap = 'butt';
+    aro(Math.PI, 6.2832, R*.24, tom(c, .5)); luzes(Math.PI, 6.2832, 9);
+    g.lineWidth = R*.1; g.strokeStyle = tom(c, .62); g.beginPath();
+    for (const x of [.6, 2.2, 3.9, 5.4]){ g.moveTo(0, 0); g.lineTo(R*1.4*Math.cos(x), R*.52*Math.sin(x)); } g.stroke();
+    g.fillStyle = tom(c, .8); g.fillRect(-R*.1, -R*1.3, R*.2, R*2.35);
+    painel(g, -R*.78, -R*1.28, R*.62, R*.34, [104, 156, 206]); painel(g, R*.16, -R*1.28, R*.62, R*.34, [104, 156, 206]);
+    disco(g, R*.16, 0, R*1.08); g.fillStyle = tom(c, 1.1); g.fill();
+    disco(g, R*.46); globo(g, R*.46, c, -.6, -.6); g.lineWidth = R*.04; g.strokeStyle = 'rgba(255,255,255,.5)'; g.stroke();
+    aro(0, Math.PI, R*.3, tom(c, .72)); aro(.02, Math.PI - .02, R*.16, tom(c, 1.12)); luzes(0, Math.PI, 11);
   }; }
   else if (n.e === 'note'){ desenha = g => { // asteroid: an irregular rock
     g.beginPath();
     for (let i = 0; i < 9; i++){ const a = i*6.2832/9, r = R*(.7 + sorteio()*.36); g[i ? 'lineTo' : 'moveTo'](r*Math.cos(a), r*Math.sin(a)); }
     g.closePath(); globo(g, R, c, -.6, -.6);
   }; }
-  else { desenha = g => { // planet (project) or moon (item)
-    const meia = n.e === 'building', lx = gira ? -1 : -.6, ly = gira ? 0 : -.6;
-    if (meia){ disco(g, R); g.fillStyle = '#0a1a22'; g.fill(); g.lineWidth = R*.1; g.strokeStyle = rgba(c, .85); g.stroke(); } // the night side
-    g.save(); g.beginPath(); g.arc(0, 0, R, meia ? Math.PI/2 : 0, meia ? Math.PI*1.5 : 6.2832); g.closePath(); g.clip();
-    disco(g, R*1.2); globo(g, R, c, lx, ly);
-    if (n.t === 'project') for (let i = 0, q = 3 + (sorteio()*3 | 0); i < q; i++){ // bands, as on a gas giant
+  else { desenha = g => { // planet
+    g.save(); disco(g, R); g.clip();
+    disco(g, R*1.2); globo(g, R, c, -1, 0);
+    for (let i = 0, q = 3 + (sorteio()*3 | 0); i < q; i++){ // bands, as on a gas giant
       g.fillStyle = sorteio() < .7 ? 'rgba(0,0,0,.11)' : 'rgba(255,255,255,.10)';
       g.fillRect(-R, (sorteio()*1.6 - .8)*R, 2*R, (.07 + sorteio()*.16)*R);
-    } else if (!meia && n.e !== 'blocked') crateras(g, R, 3);
+    }
     g.restore();
-    if (n.t === 'project' && !meia){ disco(g, R*1.05); g.lineWidth = R*.06; g.strokeStyle = rgba(c, .3); g.stroke(); } // atmosphere
-    if (n.e === 'blocked'){ g.fillStyle = '#fff'; g.fillRect(-R*.6, -R*.18, R*1.2, R*.36); }
-    if (n.e === 'done'){ g.beginPath(); g.moveTo(-R*.45, 0); g.lineTo(-R*.1, R*.35); g.lineTo(R*.45, -R*.35); g.lineWidth = R*.2; g.strokeStyle = '#fff'; g.stroke(); }
+    disco(g, R*1.05); g.lineWidth = R*.06; g.strokeStyle = rgba(n.cor, .3); g.stroke(); // atmosphere
   }; }
   return {...noAtlas(R*2*margem, g => { // first the glow around it, then the body
     const h = g.createRadialGradient(0, 0, 0, 0, 0, brilho), a = n.e === 'note' ? .2 : .45;
@@ -793,8 +927,8 @@ function corpoDe(n){
 }
 const CORPOS = new Map(), SOL = NOS.find(n => n.t === 'core');
 NOS.forEach((n, i) => {
-  const chave = n.t === 'project' || n.t === 'core' ? n.id : n.t === 'item' ? n.e + i % 3 : n.t;
-  if (!CORPOS.has(chave)) CORPOS.set(chave, corpoDe(n));
+  const chave = n.t === 'area' || n.t === 'core' ? n.id : n.t === 'item' ? n.e + i % 3 : n.t;
+  if (!CORPOS.has(chave)) CORPOS.set(chave, corpoDe(n, i % 3));
   n.corpo = CORPOS.get(chave);
 });
 const RAIOS = noAtlas(232, g => { // the star's rays: stamped turning slowly behind it
@@ -887,11 +1021,15 @@ function mede(){
   const largo = W > 820;
   const livre = largo && gavetaAberta() ? W - 320 : W;
   foco = largo ? Math.min(livre*1.15, H*1.95) : W*1.5;
-  pitchBase = largo ? .62 : 1.05;
+  pitchBase = largo ? .62 : 1.2;
   distBase = RAIO_MUNDO * 3.35;
   centraliza();
   if (cx < 0){ cx = cxAlvo; cy = cyAlvo; }
-  pintaCeu();
+  pintaCeu(); medePaineis();
+}
+let paineis = []; // where the title, the search, the button and the bottom bar are: no name goes under them
+function medePaineis(){
+  paineis = P.ativo ? [] : [...document.querySelectorAll('.titulo,.busca,.abre-gaveta,.faixa')].map(e => { const r = e.getBoundingClientRect(); return [r.left - 4, r.top - 4, r.right + 4, r.bottom + 4]; });
 }
 const livre = {x0:0, x1:0, y0:0, y1:0}; // the part of the screen the panels leave free
 function centraliza(){ // the center of the scene is the middle of that part
@@ -934,22 +1072,26 @@ function halo(c){
 
 /* ---------- focus: what stays lit ---------- */
 function recalculaFoco(){
-  let conj = null; modoFoco = null;
-  const doSel = l => l.A === sel || l.B === sel || (sel.orbita && l.k !== 'part' && (l.A.sis === sel || l.B.sis === sel)); // planet chosen: the whole system counts
-  if (sel){
+  let conj = null, contexto = new Set(); modoFoco = null;
+  const setor = !!sel && sel.t === 'sector';
+  const doSel = l => l.A === sel || l.B === sel || (!!sel.orbita && fio(l) && (l.A.sis === sel || l.B.sis === sel)); // planet chosen: the whole system counts
+  if (setor){ // sector chosen: its planets with their tasks, and only the threads between them
+    conj = new Set(NOS.filter(n => n === sel || n.sis.g === sel.id).map(n => n.id)); modoFoco = 'sel';
+  } else if (sel){
     conj = new Set([sel.id]); modoFoco = 'sel';
     for (const l of L) if (doSel(l)){ conj.add(l.a); conj.add(l.b); }
+    if (sel.t === 'project') contexto = new Set(sel.tarefas.map(n => n.g));
   } else if (fPessoa){
     conj = new Set([fPessoa]); modoFoco = 'person';
     for (const l of L) if (l.k === 'depends' && l.a === fPessoa){ conj.add(l.b); if (l.B.g) conj.add(l.B.g); }
   } else if (fEstado){
-    conj = new Set(NOS.filter(n => n.e === fEstado).map(n => n.id)); modoFoco = 'estado';
+    const itens = NOS.filter(n => n.e === fEstado);
+    conj = new Set(itens.map(n => n.id)); modoFoco = 'estado'; contexto = new Set(itens.map(n => n.g));
   }
-  const contexto = new Set(modoFoco === 'estado' ? NOS.filter(n => conj.has(n.id)).map(n => n.g) : []);
   for (const n of NOS) n.alAlvo = !conj || conj.has(n.id) ? 1 : contexto.has(n.id) ? .6 : .14;
   for (const l of L){
     if (!conj) l.aceso = null;
-    else if (modoFoco === 'sel') l.aceso = doSel(l);
+    else if (modoFoco === 'sel' && !setor) l.aceso = doSel(l);
     else if (modoFoco === 'person') l.aceso = conj.has(l.a) && conj.has(l.b) && (l.k === 'depends' ? l.a === fPessoa : l.k !== 'feeds');
     else l.aceso = conj.has(l.a) && conj.has(l.b);
   }
@@ -969,7 +1111,7 @@ function forma(n, x, y, r, a, t){
     ctx.lineWidth = 1.5; ctx.strokeStyle = rgba(COR.blocked, (1 - p)*.85); ctx.stroke();
   }
   if (n === sel && !n.orbita){
-    ctx.beginPath(); ctx.arc(x, y, r*2.2 + 3, 0, 6.2832); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, r*(n.t === 'item' ? 2.8 : 2.2) + 3, 0, 6.2832); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.stroke();
   }
   ctx.globalAlpha = 1;
 }
@@ -988,9 +1130,9 @@ function recua(l, d, out){ // point of the thread d pixels from the destination,
   }
 }
 const tmp = {x:0, y:0}, tmp2 = {x:0, y:0};
-const BASE = {feeds:.38, blocks:.55, depends:.26}, ACESO = {feeds:.95, blocks:.95, depends:.8};
+const BASE = {feeds:.38, blocks:.55, depends:.26, proj:.5}, ACESO = {feeds:.95, blocks:.95, depends:.8, proj:.9};
 const LOTES = new Map();
-const COR_FIO = {feeds:COR.fluxo, blocks:COR.blocked, depends:COR.person};
+const COR_FIO = {feeds:COR.fluxo, blocks:COR.blocked, depends:COR.person, proj:COR.project};
 
 function quadro(agora){
   requestAnimationFrame(quadro);
@@ -1033,6 +1175,7 @@ function quadro(agora){
     }
   }
 
+  gravita(dt);
   // projection of the nodes
   const perto = cam.dist - RAIO_MUNDO;
   for (const n of NOS){
@@ -1047,8 +1190,8 @@ function quadro(agora){
   if (rato) olha();
 
   ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'miter';
-  // orbits: the ring of the team, the three loops of the projects (stronger for the planet under the mouse or the chosen system)
-  // and, around each planet, that of its moons
+  // orbits: the ring of the team, the three loops of the areas (stronger for the planet under the mouse or the chosen system)
+  // and, around each planet, that of its tasks
   const volta = (c, raio, e1, e2, passos) => { // raio: a number, or one of the ORBITAS
     let pena = false;
     for (let i = 0; i <= passos; i++){
@@ -1066,16 +1209,30 @@ function quadro(agora){
   traca(.13);
   if (viva){ ctx.beginPath(); volta(CENTRO, viva, viva.e1, viva.e2, 80); traca(.36); }
   for (const p of PLANETAS) if (p.orbita && p.al > .02){ ctx.beginPath(); volta(p, p.orbita, p.orb.e1, p.orb.e2, 48); traca((sel && sel.sis === p ? .7 : .30)*p.al); }
+  // sectors: an arc with its two ends turned inward, stronger when the sector or anything in it is under the mouse or chosen
+  const doSetor = (n, s) => !!n && (n === s || n.sis.g === s.id);
+  for (const s of SETORES) if (s.al > .02){
+    let pena = false;
+    ctx.beginPath();
+    for (let i = -1; i <= 25; i++){
+      const az = s.az0 + (s.az1 - s.az0)*limita(i, 0, 24)/24, r = i < 0 || i > 24 ? R_SETOR - 13 : R_SETOR, p = projeta(r*Math.cos(az), 0, r*Math.sin(az), esc);
+      if (!p){ pena = false; continue; }
+      pena ? ctx.lineTo(p.sx, p.sy) : ctx.moveTo(p.sx, p.sy); pena = true;
+    }
+    const forte = doSetor(sel, s) || doSetor(sobre, s);
+    ctx.lineWidth = forte ? 2.4 : 1.7; traca((forte ? .85 : .42)*s.al);
+  }
+  ctx.lineWidth = 1;
 
   // threads. Between distant systems they are always in view, faint; those inside a system, only from close up.
   // Hovering over a point or choosing it lights up its threads (those of the whole system, if it is a planet) and dims the others a little.
   const deDentro = cam.dist < distBase*.6, fraco = W > 820 ? 1 : .7; // on a small screen the web is more discreet
   const doSobre = l => l.A === sobre || l.B === sobre || (sobre.orbita && (l.A.sis === sobre || l.B.sis === sobre));
-  const temSobre = !!sobre && L.some(l => l.k !== 'part' && doSobre(l));
+  const temSobre = !!sobre && L.some(l => fio(l) && doSobre(l));
   const kf = reduzMov ? 1 : 1 - Math.exp(-dt/(140*lento));
   for (const b of LOTES.values()) b.fios.length = 0;
   for (const l of L){
-    if (l.k === 'part') continue;
+    if (!fio(l)) continue;
     l.viva = l.aceso === true || (temSobre && doSobre(l));
     const quer = l.viva ? ACESO[l.k] : !camada[l.k] || !(l.longa || deDentro) ? 0 : BASE[l.k] * fraco * (l.aceso === false ? .12 : temSobre ? .45 : 1);
     l.al += (quer - l.al)*kf;
@@ -1109,7 +1266,7 @@ function quadro(agora){
     else if (b.viva){ ctx.lineWidth = 5; ctx.strokeStyle = rgba(cor, b.a*.13); ctx.stroke(); } // glow around the lit threads
     ctx.lineWidth = b.k === 'depends' ? 1 : 1.4; ctx.strokeStyle = rgba(cor, b.a); ctx.stroke(); // flat color: a stroke with a gradient wrecks canvas performance in Firefox
     ctx.setLineDash([]);
-    if (b.viva && b.k !== 'depends') for (const l of b.fios){ // arrow near the destination
+    if (b.viva && b.k !== 'depends' && b.k !== 'proj') for (const l of b.fios){ // arrow near the destination
       const d = l.B.sr*1.6 + 4; recua(l, d, tmp); recua(l, d + 6, tmp2);
       const ang = Math.atan2(tmp.y - tmp2.y, tmp.x - tmp2.x), s = 5.5;
       ctx.fillStyle = rgba(cor, Math.min(1, b.a*1.5));
@@ -1121,7 +1278,7 @@ function quadro(agora){
   }
   // pulses: the signal running along the thread, from origin to destination
   if (camada.pulsos) for (const l of L){
-    if (!l.vis || (l.k === 'depends' && !l.viva)) continue;
+    if (!l.vis || l.k === 'proj' || (l.k === 'depends' && !l.viva)) continue;
     const qtd = l.viva && l.k === 'feeds' ? 2 : 1, img = halo(COR_FIO[l.k]);
     for (let i = 0; i < qtd; i++){
       const t = (tempo*l.vel + l.fase + i/qtd) % 1;
@@ -1136,7 +1293,7 @@ function quadro(agora){
   // nodes, from back to front. Each one's glow already comes in the drawing; only the star and the chosen point get an extra one, pulsing
   const ordem = NOS.filter(n => n.vis).sort((a, b) => b.zc - a.zc);
   for (const n of ordem) if (n === SOL || n === sel){
-    const s = n.sr * (n.t === 'item' ? 3.4 : 4.2) * (1 + .12*Math.sin(tempo*2.2));
+    const s = n.sr * (n.t === 'item' ? 5 : 4.2) * (1 + .12*Math.sin(tempo*2.2));
     ctx.globalAlpha = n.al * n.nev * entrada * .5;
     ctx.drawImage(halo(n.cor), n.sx - s/2, n.sy - s/2, s, s);
   }
@@ -1145,9 +1302,9 @@ function quadro(agora){
   for (const n of ordem) forma(n, n.sx, n.sy, n.sr, n.al * (.35 + .65*n.nev) * entrada, tempo);
 
   // labels, with a guard against overlap
-  const ocupados = [];
-  for (const n of ordem) if (n.al > .5 && (n.t !== 'item' || n === sel)){ const m = n.sr*(n.t === 'system' ? 1.95 : 1); ocupados.push([n.sx - m, n.sy - n.sr, n.sx + m, n.sy + n.sr]); }
-  const prio =n => (n === sel ? 100 : n === sobre ? 90 : 0) + (n.t === 'core' ? 20 : n.t === 'project' ? 40 : n.t === 'item' ? 10 : 30) + (modoFoco && n.al > .9 ? 35 : 0) - n.zc/100000;
+  const ocupados = [...paineis];
+  for (const n of ordem) if (n.al > .5 && (n.t !== 'item' || n === sel)){ const m = n.sr*(n.t === 'item' ? 2.3 : n.t === 'project' ? 1.45 : 1); ocupados.push([n.sx - m, n.sy - n.sr, n.sx + m, n.sy + n.sr]); }
+  const prio =n => (n === sel ? 100 : n === sobre ? 90 : 0) + (n.t === 'core' ? 20 : n.t === 'person' && n.sub ? 42 : n.t === 'area' ? 40 : n.t === 'project' ? 38 : n.t === 'sector' ? 36 : n.t === 'item' ? 10 : 30) + (modoFoco && n.al > .9 ? 35 : 0) - n.zc/100000;
   const cand = ordem.filter(n => {
     if (n.al < .35 && n !== sobre) return false;
     if (n.t !== 'item' || n === sel || n === sobre || camada.rotulos) return true;
@@ -1155,30 +1312,54 @@ function quadro(agora){
     return cam.dist < distBase*.6;
   }).sort((a, b) => prio(b) - prio(a));
   ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
+  for (const n of NOS) n.caixa = null;
   for (const n of cand){
-    const tam = (n.t === 'core' ? 15.5 : n.t === 'project' ? 14 : n.t === 'item' ? 12 : 12.5) * limita(n.f, W > 820 ? .9 : .8, 1.15) * (P.ativo ? 1.15 : 1);
-    ctx.font = `${n.t === 'item' ? 500 : 650} ${tam.toFixed(1)}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`;
-    const w = ctx.measureText(n.n).width, x = n.sx;
-    let folga = n.sr*(n === SOL ? 1.9 : n.t === 'person' ? 1.5 : 1.35) + 4;
-    if (n.luas) for (const m of n.luas) if (m.vis) folga = Math.max(folga, Math.abs(m.sy - n.sy) + m.sr + 8*n.f); // the planet's name stays outside the ring of moons
-    const fixo = (n.t === 'project' && n.al > .9) || n === sel || n === sobre;
+    const setor = n.t === 'sector';
+    const tam = (n.t === 'core' ? 15.5 : n.t === 'area' ? 14 : n.t === 'project' ? 13 : n.t === 'item' || setor ? 12 : 12.5) * limita(n.f, W > 820 ? .9 : .8, 1.15) * (P.ativo ? 1.15 : 1);
+    const letra = (peso, px) => { ctx.font = `${peso} ${px.toFixed(1)}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`; };
+    const peso = n.t === 'item' ? 500 : 650, tamSub = tam*.8, alt = tam + (n.sub ? tamSub + 3 : 0); // alt: the name and, under it, the date or the pause
+    ctx.letterSpacing = setor ? '1.5px' : '0px';
+    let w = 0; if (n.sub){ letra(500, tamSub); w = ctx.measureText(n.sub).width; }
+    letra(peso, tam); w = Math.max(w, ctx.measureText(n.rotulo).width);
+    const x = n.sx;
+    let folga = n.sr*(n === SOL ? 1.9 : n.t === 'person' ? 1.5 : n.t === 'item' && n.e !== 'note' ? 2.4 : 1.35) + 4;
+    if (n === sel && !n.orbita) folga = Math.max(folga, n.sr*(n.t === 'item' ? 2.8 : 2.2) + 7); // and that of the chosen point, outside the ring around it
+    if (n.orbita) folga = Math.max(folga, (n.orbita*Math.abs(Math.sin(cam.pitch)) + RAIO.item*1.6 + 5)*n.f); // the planet's name stays outside the ring of its tasks
+    const fixo = ((n.t === 'area' || n.t === 'project' || setor) && n.al > .9) || n === sel || n === sobre;
     // tries below, above, to the right and to the left of the point before giving up
-    const lado = folga + w/2 + 2, xb = Math.max(w/2 + 8, Math.min(W - w/2 - 8, x)), tent = [[xb, n.sy + folga], [xb, n.sy - folga - tam], [x + lado, n.sy - tam/2], [x - lado, n.sy - tam/2]];
-    if (n.t === 'item' && n.g){ const i = n.sx < porId.get(n.g).sx ? 3 : 2; tent.unshift(tent.splice(i, 1)[0]); } // the moon's name goes on the side away from the planet
-    let lx = tent[0][0], ly = tent[0][1], bate = true;
-    for (const [tx, ty] of tent){
-      const a0 = tx - w/2 - 3, a1 = tx + w/2 + 3, b0 = ty - 1, b1 = ty + tam + 2;
-      let col = a0 < 4 || a1 > W - 4;
-      if (!col) for (const o of ocupados) if (a0 < o[2] && a1 > o[0] && b0 < o[3] && b1 > o[1]){ col = true; break; }
-      if (!col){ lx = tx; ly = ty; bate = false; break; }
+    const lado = folga + w/2 + 2, xb = Math.max(w/2 + 8, Math.min(W - w/2 - 8, x)); let tent = [[xb, n.sy + folga], [xb, n.sy - folga - alt], [x + lado, n.sy - alt/2], [x - lado, n.sy - alt/2]];
+    if (n.t === 'item' && n.g){ const i = n.sx < porId.get(n.g).sx ? 3 : 2; tent.unshift(tent.splice(i, 1)[0]); } // the task's name goes on the side away from the planet
+    else if (!setor) for (const dy of [folga*.7, -folga*.7 - alt]) for (const s of [1, -1]) tent.push([x + s*(w/2 + n.sr), n.sy + dy]); // then the four corners
+    if (n.t === 'project'){ const c = tent.splice(1, 1)[0]; tent = [c, ...tent, ...[1, 2, 3, 4].flatMap(q => [0, w/2 + 8, -w/2 - 8].map(dx => [xb + dx, c[1] - alt*q]))]; } // up there the free space is above
+    if (setor && SOL.vis){ // the sector's name goes outside the arc, on the side away from the star; if it does not fit in the middle, it slides along the arc
+      const fora = [];
+      for (const v of [.5, .36, .64, .22, .78, .1, .9]){
+        const az = n.az0 + (n.az1 - n.az0)*v, q = projeta(R_SETOR*Math.cos(az), 0, R_SETOR*Math.sin(az), esc);
+        if (!q) continue;
+        const dx = q.sx - SOL.sx, dy = q.sy - SOL.sy, d = Math.hypot(dx, dy) || 1;
+        const q0 = n === sel ? 12 + n.sr*2.2 : 10; // clear of the ring around the chosen point
+        fora.push([q.sx + dx/d*(q0 + w/2), q.sy + dy/d*(q0 + alt/2) - alt/2]);
+      }
+      if (fora.length) tent = [...fora, ...fora.map(([fx, fy]) => [limita(fx, w/2 + 8, W - w/2 - 8), fy])]; // then the same places, pulled in from the edge of the screen
     }
+    let lx = 0, ly = 0, menos = 1e9; // when nothing fits and the name has to show, it stays where it covers the least
+    for (const [tx, ty] of tent){
+      const a0 = tx - w/2 - 3, a1 = tx + w/2 + 3, b0 = ty - 1, b1 = ty + alt + 2;
+      let cobre = (Math.max(0, 4 - a0) + Math.max(0, a1 - W + 4))*alt*4;
+      for (const o of ocupados){ const cx = Math.min(a1, o[2]) - Math.max(a0, o[0]), cy = Math.min(b1, o[3]) - Math.max(b0, o[1]); if (cx > 0 && cy > 0) cobre += cx*cy; }
+      if (cobre < menos){ menos = cobre; lx = tx; ly = ty; if (!cobre) break; }
+    }
+    const bate = menos > 0;
     if (bate && !fixo) continue;
-    ocupados.push([lx - w/2 - 3, ly - 1, lx + w/2 + 3, ly + tam + 2]);
+    ocupados.push([lx - w/2 - 3, ly - 1, lx + w/2 + 3, ly + alt + 2]);
+    if (setor || n.t === 'project') n.caixa = [lx - w/2 - 5, ly - 4, lx + w/2 + 5, ly + alt + 4]; // their bodies are small: the name also takes the click
     const a = limita((n.al - .3)/.7, n === sobre ? 1 : 0, 1) * (.45 + .55*n.nev) * entrada;
     ctx.globalAlpha = a;
-    ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(3,8,12,.92)'; ctx.strokeText(n.n, lx, ly);
-    ctx.fillStyle = n.t === 'item' ? '#e3e6dd' : '#ffffff'; ctx.fillText(n.n, lx, ly);
+    ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(3,8,12,.92)'; ctx.strokeText(n.rotulo, lx, ly);
+    ctx.fillStyle = n.t === 'item' ? '#e3e6dd' : setor ? '#b9ccd8' : n.t === 'project' ? '#dccfff' : '#ffffff'; ctx.fillText(n.rotulo, lx, ly);
+    if (n.sub){ letra(500, tamSub); ctx.strokeText(n.sub, lx, ly + tam + 3); ctx.fillStyle = '#b4c3cb'; ctx.fillText(n.sub, lx, ly + tam + 3); }
   }
+  ctx.letterSpacing = '0px';
   ctx.globalAlpha = 1;
 }
 
@@ -1196,7 +1377,8 @@ function pega(x, y){
   let melhor = null, md = 1e9;
   for (const n of NOS){
     if (!n.vis || n.al < .1) continue; // a point dimmed by the focus is still clickable: you can jump from one system to another
-    const d = Math.hypot(n.sx - x, n.sy - y), lim = Math.max(n.sr*1.5 + 5, 13);
+    const d = Math.hypot(n.sx - x, n.sy - y), lim = Math.max(n.sr*1.5 + 5, 13), c = n.caixa;
+    if (c && md > 0 && x > c[0] && x < c[2] && y > c[1] && y < c[3]){ md = 0; melhor = n; }
     if (d < lim && d - n.sr < md){ md = d - n.sr; melhor = n; }
   }
   return melhor;
@@ -1245,12 +1427,12 @@ function reenquadra(){ alvo.tx = alvo.ty = alvo.tz = 0; alvo.dist = distBase; al
 function aproxima(d){ // scrolling or pinching: with a point chosen, the camera dives into its system
   alvo.dist = limita(d, 170, 3200);
   if (!sel) return;
-  const s = sel.sis, m = limita((1 - alvo.dist/distBase)/.54, 0, 1);
+  const s = sel.sis.mira || sel.sis, m = limita((1 - alvo.dist/distBase)/.54, 0, 1);
   alvo.tx = s.x*m; alvo.ty = s.y*m; alvo.tz = s.z*m;
 }
 function enquadra(){ // the chosen system comes forward, and the camera only gets as close as its links still fit on the screen
-  const s = sel.sis, c = {...alvo};
-  if (PLANETAS.includes(s)){ const d = Math.atan2(-s.x, -s.z) - alvo.yaw; c.yaw = alvo.yaw += Math.atan2(Math.sin(d), Math.cos(d)); }
+  const s = sel.sis.mira || sel.sis, c = {...alvo};
+  if (['area', 'sector', 'project'].includes(sel.sis.t)){ const d = Math.atan2(-s.x, -s.z) + (sel.t === 'project' ? .85 : 0) - alvo.yaw; /* a project comes to the front a little to the side, so as not to stand before the star */ c.yaw = alvo.yaw += Math.atan2(Math.sin(d), Math.cos(d)); }
   const cabe = (lista, k) => {
     const m = (1 - k)/.54; c.dist = distBase*k; c.tx = s.x*m; c.ty = s.y*m; c.tz = s.z*m;
     return lista.every(n => { const q = projeta(n.x, n.y, n.z, 1, c, cxAlvo, cyAlvo); return q && q.sx > livre.x0 + 40 && q.sx < livre.x1 - 40 && q.sy > livre.y0 && q.sy < livre.y1; });
@@ -1271,7 +1453,7 @@ function seleciona(n, voar){
 const dica = $('#dica');
 function mostraDica(n, x, y){
   if (!n){ escondeDica(); return; }
-  dica.replaceChildren(el('b', {text:n.n}), el('span', {text:n.r || ''}));
+  dica.replaceChildren(el('b', {text:n.n}), el('span', {text:n.r || (n.t === 'sector' ? PLANETAS.filter(p => p.g === n.id).map(p => p.n).join(', ') : '')}));
   dica.style.display = 'block';
   const r = dica.getBoundingClientRect();
   dica.style.left = limita(x + 16, 8, W - r.width - 8) + 'px';
@@ -1282,33 +1464,44 @@ function escondeDica(){ dica.style.display = 'none'; }
 /* ---------- inspector ---------- */
 const inspetor = $('#inspetor');
 const GRUPOS = [
-  ['parteDe', tr('Part of')], ['pessoas', tr('Who has it')], ['espera', tr('Waiting for')], ['segura', tr('Holding up')],
-  ['feeds', tr('Feeds')], ['recebe', tr('Receives from')], ['cuida', tr('With this person')], ['contem', tr('Contains')]
+  ['parteDe', tr('Part of')], ['cargo', tr('In charge')], ['projeto', tr('Project')], ['pessoas', tr('Who has it')], ['espera', tr('Waiting for')], ['segura', tr('Holding up')],
+  ['tarefas', tr('Tasks')], ['areas', tr('Areas')],
+  ['feeds', tr('Feeds')], ['recebe', tr('Receives from')], ['responde', tr('In charge of')], ['cuida', tr('With this person')], ['contem', tr('Contains')]
 ];
-const ponto = n => el('span', {class:`ponto ${n.t === 'system' ? 'system' : n.e || ''}`, style:`--c:${rgba(n.cor, 1)}`});
+const A_VISTA = ['cargo', 'projeto', 'pessoas', 'espera', 'segura', 'tarefas', 'areas']; // the groups that show right away; the others are under "See more"
+const ponto = n => el('span', {class:`ponto ${n.t === 'item' ? n.e || '' : n.t}${n.paused ? ' paused' : ''}`, style:`--c:${rgba(n.cor, 1)}`});
+const etiquetas = n => (n.labels || []).map(t => el('span', {class:'selo', text:t}));
+const rotina = x => x.n + (x.every ? ' · ' + x.every : '');
+function situacao(n){ // the line about time: the pause of an area, when a person's tasks were updated, whose list a task is on and when it was done
+  if (n.t === 'area') return n.paused ? tr('Paused') + ' · ' + n.paused : '';
+  if (n.t === 'person') return n.asOf ? tr('Updated on {0}', dataCurta(n.asOf)) : n.sub ? tr('No update yet') : '';
+  return [n.doneOn && tr('Done on {0}', dataCurta(n.doneOn)), n.by && porId.has(n.by) && tr("On {0}'s list", porId.get(n.by).n)].filter(Boolean).join(' · ');
+}
 function pintaInspetor(){
   if (!sel){ inspetor.classList.remove('aberto'); inspetor.replaceChildren(); return; }
   const n = sel, g = {};
   for (const [k] of GRUPOS) g[k] = [];
   for (const l of n.lig){
     const sai = l.a === n.id, o = sai ? l.B : l.A;
-    const k = l.k === 'part' ? (sai ? 'contem' : 'parteDe') : l.k === 'feeds' ? (sai ? 'feeds' : 'recebe')
+    const k = l.k === 'part' ? (!sai ? 'parteDe' : n.t === 'sector' ? 'areas' : 'contem') : l.k === 'proj' ? (sai ? 'tarefas' : 'projeto') : l.k === 'resp' ? (sai ? 'responde' : 'cargo') : l.k === 'feeds' ? (sai ? 'feeds' : 'recebe')
             : l.k === 'blocks' ? (sai ? 'segura' : 'espera') : (sai ? 'cuida' : 'pessoas');
     g[k].push({o, l});
   }
   const cab = el('header', null,
     el('div', null,
       el('span', {class:'selo'}, ponto(n), NOME_TIPO[n.t] + (n.e && n.t !== 'person' && n.t !== 'system' ? ' · ' + NOME_ESTADO[n.e] : '')),
-      n.u ? el('span', {class:'selo urgente', text:tr('Urgent')}) : null,
+      n.u ? el('span', {class:'selo urgente', text:tr('Urgent')}) : null, ...etiquetas(n),
       el('h2', {text:n.n})),
     el('button', {class:'fecha', 'aria-label':tr('Close details'), text:'✕', onclick:() => seleciona(null)}));
-  const corpo = [cab];
+  const corpo = [cab], s = situacao(n);
+  if (s) corpo.push(el('p', {class:'de', text:s}));
   if (n.r) corpo.push(el('p', {text:n.r}));
+  if (n.does && n.does.length) corpo.push(el('h3', {text:tr('Routines')}), el('ul', {class:'detalhes'}, ...n.does.map(x => el('li', {text:rotina(x)}))));
   const resto = [];
   if (n.d && n.d.length) resto.push(el('ul', {class:'detalhes'}, ...n.d.map(t => el('li', {text:t}))));
   for (const [k, titulo] of GRUPOS){
     if (!g[k].length) continue;
-    (['pessoas', 'espera', 'segura'].includes(k) ? corpo : resto).push(el('h3', {text:titulo}),
+    (A_VISTA.includes(k) ? corpo : resto).push(el('h3', {text:titulo}),
       el('div', {class:'vizinhos'}, ...g[k].map(({o, l}) =>
         el('button', {class:'vizinho', onclick:() => seleciona(o, true)}, ponto(o), el('span', {text:o.n}),
           l.note ? el('small', {text:l.note}) : null))));
@@ -1330,7 +1523,7 @@ function pintaFichas(){
   $('#fichasPessoa').replaceChildren(...NOS.filter(n => n.t === 'person').map(p =>
     ficha(`${p.n} (${p.lig.filter(l => l.k === 'depends').length})`, rgba(COR.person, 1), fPessoa === p.id, () => {
       fPessoa = fPessoa === p.id ? null : p.id; fEstado = null; sel = null; recalculaFoco(); pintaInspetor(); pintaFichas(); centraliza(); reenquadra(); })));
-  const CAM = [['feeds', tr('Who feeds whom')], ['depends', tr('Who has what')], ['blocks', tr('What blocks what')], ['rotulos', tr('All names')], ['giro', tr('Spin')]];
+  const CAM = [['feeds', tr('Who feeds whom')], ['depends', tr('Who has what')], ['blocks', tr('What blocks what')], ...(PROJETOS.length ? [['proj', tr('Projects')]] : []), ['rotulos', tr('All names')], ['giro', tr('Spin')]];
   $('#fichasCamada').replaceChildren(...CAM.map(([k, r]) => ficha(r, null, camada[k], () => { camada[k] = !camada[k]; pintaFichas(); })));
 }
 $('#datas').replaceChildren(...DATAS.map(d => el('li', null,
@@ -1351,7 +1544,7 @@ const busca = $('#busca'), resultados = $('#resultados');
 function procura(){
   const q = semAcento(busca.value.trim());
   if (!q){ resultados.classList.remove('aberto'); resultados.replaceChildren(); return []; }
-  const achados = NOS.filter(n => semAcento(n.n + ' ' + (n.r || '')).includes(q))
+  const achados = NOS.filter(n => semAcento([n.n, n.r, ...(n.labels || [])].join(' ')).includes(q))
     .sort((a, b) => (semAcento(b.n).includes(q) - semAcento(a.n).includes(q)) || (b.grau - a.grau)).slice(0, 8);
   resultados.replaceChildren(...(achados.length ? achados.map(n =>
     el('button', {onclick:() => escolhe(n)}, ponto(n),
@@ -1383,7 +1576,7 @@ addEventListener('keydown', e => {
 /* ---------- tour ----------
    The scene moves on its own: it stays a while on the overview, turning slowly, and from stop to stop it goes to a system, shows on a
    card the list of its items and, sometimes, dives into an item that is waiting on someone. Every third stop is of
-   another kind: what a person has, everything that is waiting on someone or the coming dates. It starts with the P key or the
+   another kind: what a person has, a project, everything that is waiting on someone or the coming dates. It starts with the P key or the
    button in the drawer, and on its own when the page is opened as a screensaver (PROTETOR). Any key or click ends it. */
 const cartao = $('#cartao'), MAX_LISTA = 9;
 function amortece(p, st, s){ // takes cam[p] to alvo[p] like a spring with no bounce: it leaves rest slowly and arrives slowly. st: settling time; s: seconds of the frame
@@ -1413,6 +1606,7 @@ const EXTRAS = [];
 function proximaParada(){ // unfolds the next stop into steps: [seconds it lasts, what to do at the start]
   if (!P.volta){
     for (const p of NOS) if (p.t === 'person' && p.lig.some(l => l.k === 'depends' && l.a === p.id)) EXTRAS.push({estado:null, pessoa:p.id, cartao:() => cartaoPessoa(p)});
+    for (const p of PROJETOS) if (p.tarefas.length) EXTRAS.push({no:p, cartao:() => cartaoProjeto(p)});
     if (NOS.some(n => n.e === 'blocked')) EXTRAS.push({estado:'blocked', pessoa:null, cartao:() => cartaoEstado('blocked')});
     if (DATAS.length) EXTRAS.push({estado:null, pessoa:null, cartao:cartaoDatas});
     for (let i = EXTRAS.length - 1; i > 0; i--){ const j = Math.random()*(i + 1) | 0; [EXTRAS[i], EXTRAS[j]] = [EXTRAS[j], EXTRAS[i]]; }
@@ -1423,13 +1617,13 @@ function proximaParada(){ // unfolds the next stop into steps: [seconds it lasts
   const ex = EXTRAS.length && v % 3 === 2 ? EXTRAS[P.iExtra++ % EXTRAS.length] : null;
   P.lado ^= 1; cartao.classList.toggle('direita', !!P.lado); // the card changes sides at every stop
   if (ex){
-    S.push([2.6, () => { P.reserva = true; vistaGeral(ex.estado, ex.pessoa); }]);
+    S.push([2.6, () => { P.reserva = true; ex.no ? visita(ex.no) : vistaGeral(ex.estado, ex.pessoa); }]);
     mostra(ex.cartao, MAX_LISTA);
   } else { // the next planet, one or two ahead on the ring: the scene always turns the same way, and only a little
     P.iPlaneta = (P.iPlaneta + 1 + (Math.random()*2 | 0)) % PLANETAS.length;
     const p = PLANETAS[P.iPlaneta], alvos = p.luas.filter(n => n.u || n.e === 'blocked'), it = alvos[Math.random()*alvos.length | 0];
     S.push([3.6, () => { P.reserva = true; visita(p); }]);
-    mostra(() => cartaoSistema(p), p.luas.length || 2);
+    mostra(() => cartaoSistema(p), p.luas.length || (p.does || []).length || 2);
     if (it && Math.random() < .7){ S.push([3.2, () => visita(it)]); mostra(() => cartaoItem(it), 3 + (it.d ? it.d.length : 0) + it.lig.length); }
   }
   if (Math.random() < .7) S.push([7 + Math.random()*4, () => { P.reserva = false; vistaGeral(); }]); // it nearly always takes a breath on the overview before the next one
@@ -1444,29 +1638,39 @@ function lista(itens, titulo, aoLado){ // title, up to MAX_LISTA lines (dot, nam
 }
 const comQuem = n => n.lig.filter(l => l.k === 'depends' && l.b === n.id).map(l => l.A.n).join(', ');
 const area = n => n.g && porId.has(n.g) ? porId.get(n.g).n : '';
-function cartaoSistema(p){ // the planet and the moons, grouped by state, with who has each one
-  const c = [el('div', null, selo(p)), el('h2', {text:p.n}), p.r ? el('p', {text:p.r}) : null];
+function porEstado(itens, aoLado){ // the tasks grouped by state, up to MAX_LISTA in all
+  const c = [];
   let cabem = MAX_LISTA;
   for (const e of ORDEM){
-    const g = p.luas.filter(n => n.e === e);
+    const g = itens.filter(n => n.e === e);
     if (!g.length || cabem <= 0) continue;
-    c.push(...lista(g.slice(0, cabem), NOME_ESTADO[e], comQuem)); cabem -= g.length;
+    c.push(...lista(g.slice(0, cabem), NOME_ESTADO[e], aoLado)); cabem -= g.length;
   }
   if (cabem < 0) c.push(el('p', {class:'mais', text:tr('and {0} more', -cabem)}));
-  if (!p.luas.length && p.d) c.push(el('ul', null, ...p.d.slice(0, 4).map(t => el('li', {text:t}))));
   return c;
+}
+const linhaDe = (...partes) => { const t = partes.filter(Boolean).join(' · '); return t ? el('p', {class:'de', text:t}) : null; };
+function cartaoSistema(p){ // the area and its tasks, with who has each one; with no task, its routines
+  const quem = (p.who || []).map(q => porId.get(q).n).join(', ');
+  const c = [el('div', null, selo(p)), el('h2', {text:p.n}), linhaDe(tr('in {0}', area(p)), quem, situacao(p)), p.r ? el('p', {text:p.r}) : null, ...porEstado(p.luas, comQuem)];
+  if (!p.luas.length && p.does) c.push(el('h3', {text:tr('Routines')}), el('ul', null, ...p.does.slice(0, MAX_LISTA).map(x => el('li', null, el('span', {text:x.n}), x.every ? el('small', {text:x.every}) : null))));
+  else if (!p.luas.length && p.d) c.push(el('ul', null, ...p.d.slice(0, 4).map(t => el('li', {text:t}))));
+  return c;
+}
+function cartaoProjeto(p){ // the project and its tasks, with the area of each one
+  return [el('div', null, selo(p)), el('h2', {text:p.n}), p.r ? el('p', {text:p.r}) : null, ...porEstado(p.tarefas, area)];
 }
 function cartaoItem(n){ // an item: what it is, who has it, what it is waiting for and what it holds up
   const de = k => n.lig.filter(l => l.k === k && l.b === n.id), para = k => n.lig.filter(l => l.k === k && l.a === n.id);
   const linhas = (ls, lado, titulo) => ls.length ? [el('h3', {text:titulo}), el('ul', null, ...ls.map(l => el('li', null, ponto(l[lado]), el('span', {text:l[lado].n}), l.note ? el('small', {text:l.note}) : null)))] : [];
-  return [el('div', null, selo(n), n.u ? el('span', {class:'selo urgente', text:tr('Urgent')}) : null), el('h2', {text:n.n}),
-    area(n) ? el('p', {class:'de', text:tr('in {0}', area(n))}) : null, n.r ? el('p', {text:n.r}) : null,
+  return [el('div', null, selo(n), n.u ? el('span', {class:'selo urgente', text:tr('Urgent')}) : null, ...etiquetas(n)), el('h2', {text:n.n}),
+    linhaDe(tr('in {0}', area(n)), n.p && tr('Project: {0}', porId.get(n.p).n), situacao(n)), n.r ? el('p', {text:n.r}) : null,
     ...(n.d || []).slice(0, 2).map(t => el('p', {class:'de', text:t})),
     ...linhas(de('depends'), 'A', tr('Who has it')), ...linhas(de('blocks'), 'A', tr('Waiting for')), ...linhas(para('blocks'), 'B', tr('Holding up'))];
 }
 function cartaoPessoa(p){
   const itens = p.lig.filter(l => l.k === 'depends' && l.a === p.id).map(l => l.B).sort((a, b) => ORDEM.indexOf(a.e) - ORDEM.indexOf(b.e));
-  return [el('div', null, selo(p)), el('h2', {text:p.n}), p.r ? el('p', {text:p.r}) : null, ...lista(itens, tr('With this person'), area)];
+  return [el('div', null, selo(p)), el('h2', {text:p.n}), linhaDe(situacao(p)), p.r ? el('p', {text:p.r}) : null, ...lista(itens, tr('With this person'), area)];
 }
 function cartaoEstado(e){
   const itens = NOS.filter(n => n.e === e && n.t === 'item');
@@ -1517,7 +1721,7 @@ $('#assina').textContent = tr('Project panorama') + (ESTADO_EM ? ' · ' + tr('as
 mede();
 alvo.dist = distBase; cam.dist = reduzMov ? distBase : distBase*1.9; cam.pitch = alvo.pitch = pitchBase;
 addEventListener('resize', mede);
-recalculaFoco(); pintaFichas();
+recalculaFoco(); pintaFichas(); medePaineis();
 if (PROTETOR) iniciaPasseio(false);
 requestAnimationFrame(quadro);
 })();
@@ -1553,18 +1757,18 @@ Object.assign(PT, { // the Portuguese of the text that exists only in the public
   'This browser would not let the page keep the file (private window or storage turned off).': 'Este navegador não deixou guardar o arquivo (janela anônima ou armazenamento desligado).',
   'How to build mine': 'Como montar o meu', 'Back to the example': 'Voltar ao exemplo', 'Your data': 'Seus dados',
   'Data from the file {0}, kept only in this browser.': 'Dados do arquivo {0}, guardados só neste navegador.', 'you brought': 'que você trouxe',
-  'Three-dimensional map of the projects of {0}. Use the search or the filters to move between the points.': 'Mapa em três dimensões dos projetos de {0}. Use a busca ou os filtros para navegar pelos pontos.',
+  'Three-dimensional map of the work of {0}. Use the search or the filters to move between the points.': 'Mapa em três dimensões do trabalho de {0}. Use a busca ou os filtros para navegar pelos pontos.',
   'How to build and update your file': 'Como montar e atualizar o seu arquivo',
   'You are looking at your own data. To update it, ask your AI assistant for a new file (step 2) and bring it here (step 3).': 'Você está vendo os seus dados. Para atualizar, peça ao seu assistente de IA um arquivo novo (passo 2) e traga-o para cá (passo 3).',
   'Guide copied. Paste it into the conversation with your AI assistant, in the folder of your files.': 'Roteiro copiado. Cole na conversa com o seu assistente de IA, na pasta dos seus arquivos.',
   'open the guide': 'abrir o roteiro', 'Could not copy from here. The guide is the file adapt/guide.txt in the repository: ': 'Não consegui copiar daqui. O roteiro é o arquivo adapt/guide.txt do repositório: ',
   'List copied.': 'Lista copiada.', 'Could not copy: select the list and copy it by hand.': 'Não consegui copiar: selecione a lista e copie à mão.',
-  'Three-dimensional map of the projects of the Communications department of the Example NGO. Use the search or the filters to move between the points.': 'Mapa em três dimensões dos projetos do departamento de Comunicação da ONG Exemplo. Use a busca ou os filtros para navegar pelos pontos.',
+  'Three-dimensional map of the work of the Communications department of the Example NGO. Use the search or the filters to move between the points.': 'Mapa em três dimensões do trabalho do departamento de Comunicação da ONG Exemplo. Use a busca ou os filtros para navegar pelos pontos.',
 });
 for (const s of ['#boas', '#problemas', '#solte', '.rodape-gaveta']) traduzPagina($(s));
 $('#cena').setAttribute('aria-label', tr($('#cena').getAttribute('aria-label')));
 const CHAVE_VISTO = 'panorama.boas-vindas', CHAVE_NOME = 'panorama.meus-dados.nome';
-const ROTEIRO = '../adapt/guide.txt', ROTEIRO_NA_REDE = 'https://github.com/Lamimwork/visual-department/blob/main/adapt/guide.txt';
+const ROTEIRO = '../adapt/guide.txt', ROTEIRO_NA_REDE = 'https://github.com/Lamimwork/relance/blob/main/adapt/guide.txt';
 const GUARDAS = ['localStorage', 'sessionStorage']; // if the browser refuses the first, the second will do; it lasts until the tab is closed
 const le = chave => { for (const g of GUARDAS){ try { const v = window[g].getItem(chave); if (v != null) return v; } catch (e){} } return null; };
 const grava = (chave, valor) => { for (const g of GUARDAS){ try { window[g].setItem(chave, valor); return true; } catch (e){} } return false; };
@@ -1604,7 +1808,7 @@ if (MEUS.dados){ // the example has left the scene: title, label and footer now 
   const nome = le(CHAVE_NOME);
   rodape.textContent = tr('Data from the file {0}, kept only in this browser.', nome || tr('you brought'));
   document.title = tr('Project panorama') + ' · ' + NOS[0].n;
-  $('#cena').setAttribute('aria-label', tr('Three-dimensional map of the projects of {0}. Use the search or the filters to move between the points.', NOS[0].n));
+  $('#cena').setAttribute('aria-label', tr('Three-dimensional map of the work of {0}. Use the search or the filters to move between the points.', NOS[0].n));
   $('#boasT').textContent = tr('How to build and update your file');
   $('#boasAbre').textContent = tr('You are looking at your own data. To update it, ask your AI assistant for a new file (step 2) and bring it here (step 3).');
   $('#boasExemplo').textContent = tr('Close');
