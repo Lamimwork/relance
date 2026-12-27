@@ -1,6 +1,6 @@
 # Screensaver (Windows)
 
-The panorama as a screensaver: the scene moves on its own from system to system, stops at a planet, shows its task list on a card, sometimes dives into a task that is waiting on someone, and moves on. Now and then it shows what one person has, everything that is waiting on someone, or the coming dates. Any key, click or mouse movement ends it.
+The panorama as a screensaver: the scene moves on its own from system to system, stops at a planet, shows its task list on a card, sometimes dives into a task that is urgent or waiting on someone, and moves on. Every third stop is something else: what one person has, a project, everything that is waiting on someone, or the coming dates. Any key, click or mouse movement ends it.
 
 It is the same tour the page does with the **P** key.
 

@@ -15,8 +15,10 @@ const trecho = pagina.match(/\/\* check:start[\s\S]*?\*\/([\s\S]*?)\/\* check:en
 if (!trecho){ console.error('Could not find the rules in panorama/index.html.'); process.exit(2); }
 const confereDados = new Function(trecho[1] + '\nreturn confereDados;')();
 
-let dados;
-try { dados = JSON.parse(readFileSync(arquivo, 'utf8').replace(/^\uFEFF/, '')); }
+let texto, dados;
+try { texto = readFileSync(arquivo, 'utf8'); }
+catch (e){ console.error('Could not read the file: ' + e.message); process.exit(2); }
+try { dados = JSON.parse(texto.replace(/^\uFEFF/, '')); }
 catch (e){ console.error('The file is not valid JSON: ' + e.message); process.exit(1); }
 
 const problemas = confereDados(dados);
@@ -35,7 +37,7 @@ for (const p of doTipo('project')) if (!nos.some(n => n.p === p.id)) avisos.push
 for (const a of areas){
   if (!(a.who || []).length) avisos.push(`"${a.id}" has nobody in charge ("who").`);
   const filhos = nos.filter(n => n.g === a.id).length;
-  if (filhos > 12) avisos.push(`"${a.id}" has ${filhos} items: above 9 the list does not fit whole on the card.`);
+  if (filhos > 9) avisos.push(`"${a.id}" has ${filhos} items: above 9 the list does not fit whole on the card.`);
 }
 for (const n of nos){
   if (n.n.length > 36) avisos.push(`"${n.id}": name with ${n.n.length} characters; the map cuts it, and up to about 28 reads better.`);

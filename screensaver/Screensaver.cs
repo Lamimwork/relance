@@ -236,6 +236,9 @@ namespace PanoramaScreensaver
             return string.Equals(uri.LocalPath, pagina, StringComparison.OrdinalIgnoreCase);
         }
 
+        // The page shows this in the corner, translated by its PT table.
+        private const string SemDados = "\nwindow.PANORAMA_AVISO = 'the data file could not be read: this is the example';";
+
         private static string MontarScript(Configuracao config)
         {
             string script = "window.PANORAMA_PROTETOR = true;";
@@ -247,10 +250,10 @@ namespace PanoramaScreensaver
                     byte[] bytes = new UTF8Encoding(false).GetBytes(File.ReadAllText(config.Dados, Encoding.UTF8));
                     script += "\nwindow.PANORAMA_DADOS_B64 = '" + Convert.ToBase64String(bytes) + "';";
                 }
-                catch (IOException) { }
-                catch (UnauthorizedAccessException) { }
-                catch (ArgumentException) { }
-                catch (NotSupportedException) { }
+                catch (IOException) { script += SemDados; }
+                catch (UnauthorizedAccessException) { script += SemDados; }
+                catch (ArgumentException) { script += SemDados; }
+                catch (NotSupportedException) { script += SemDados; }
             }
             return script;
         }

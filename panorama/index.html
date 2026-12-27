@@ -61,7 +61,7 @@ button{cursor:pointer}
 .ponto.sector{background:none;border:2px solid var(--c);border-bottom-color:transparent}
 .ponto.paused{opacity:.45}
 .datas{list-style:none;margin:0;padding:0}
-.datas button{display:grid;grid-template-columns:86px 1fr;gap:8px;width:100%;text-align:left;background:transparent;border:0;
+.datas button,.datas li>span{display:grid;grid-template-columns:86px 1fr;gap:8px;width:100%;text-align:left;background:transparent;border:0;
   border-radius:9px;padding:6px 7px;font-size:13px}
 .datas button:hover{background:rgba(255,255,255,.07)}
 .datas b{font-weight:600;color:var(--acento);font-variant-numeric:tabular-nums}
@@ -499,7 +499,10 @@ function confereDados(d){ // returns the list of problems, in words; empty when 
       else if (n.t === 'item') aponta(n, i, 'g', n.g, 'area');
       else if (TIPOS.includes(n.t)) diz(`${nome(n, i)}: "g" is only for areas and items.`);
     }
-    if (n.t === 'item' && n.p != null) aponta(n, i, 'p', n.p, 'project');
+    if (n.p != null){
+      if (n.t === 'item') aponta(n, i, 'p', n.p, 'project');
+      else if (TIPOS.includes(n.t)) diz(`${nome(n, i)}: "p" is only for items.`);
+    }
     if (n.t === 'item' && n.by != null) aponta(n, i, 'by', n.by, 'person');
     if (n.t === 'area' && n.who != null){
       if (Array.isArray(n.who)) n.who.forEach(q => aponta(n, i, 'who', q, 'person'));
@@ -568,7 +571,7 @@ const BASE = MEUS.dados || EXEMPLO;
 // Only the fields of the model go into the map: the engine keeps its own calculations on each node, and an extra field with the same name would confuse it.
 const ESTADO_EM = BASE.asOf || '', DATAS = (BASE.dates || []).map(({q, t, n}) => ({q, t, n}));
 const LIGACOES = (BASE.links || []).map(({a, b, k, note}) => ({a, b, k, note}));
-const NOS = [{n:BASE.lang === 'pt' ? 'Equipe' : 'Team', ...BASE.core, id:'core', t:'core'}, ...BASE.nodes]
+const NOS = [{n:BASE.lang === 'pt' ? 'Equipe' : 'Team', ...BASE.core, id:'core', t:'core', g:undefined, p:undefined}, ...BASE.nodes] // the core hangs from nothing
   .map(({id, n, t, g, e, u, r, d, p, who, does, labels, paused, by, doneOn, asOf}) => ({id, n, t, g, e:t === 'item' ? e : undefined, u, r, d, p, who, does, labels, paused, by, doneOn, asOf})); // the core is the first point: the star at the center
 const LINGUA_DADOS = BASE.lang; // "pt" shows the page in Portuguese
 
@@ -601,6 +604,8 @@ const PT = {
   'Urgent': 'Urgente', 'Close details': 'Fechar detalhes', 'See more': 'Ver mais', 'State': 'Estado',
   'Who feeds whom': 'Quem alimenta quem', 'Who has what': 'Com quem está', 'What blocks what': 'O que trava', 'Projects': 'Projetos', 'All names': 'Todos os nomes', 'Spin': 'Girar',
   'Nothing found.': 'Nada encontrado.', 'and {0} more': 'e mais {0}', 'in {0}': 'em {0}',
+  'the data file has a problem: this is the example': 'o arquivo de dados tem um problema: este é o exemplo',
+  'the data file could not be read: this is the example': 'não foi possível ler o arquivo de dados: este é o exemplo',
 };
 const tr = (s, ...v) => { let x = (LINGUA === 'pt' && PT[s]) || s; v.forEach((a, i) => { x = x.replace('{' + i + '}', () => a); }); return x; };
 function traduzPagina(raiz){ // the text written in the HTML: each piece of text and a few attributes, looked up in PT
@@ -709,7 +714,7 @@ const PASSO = 2*Math.PI/(SETORES.reduce((q, s) => q + Math.max(1, PLANETAS.filte
     s.az0 = (vez - .42)*PASSO - Math.PI/2; s.az1 = (vez + q - 1 + .42)*PASSO - Math.PI/2; vez += q + VAO;
   } }
 PLANETAS.forEach((p, i) => {
-  const o = p.orb = ORBITAS[i === PLANETAS.length - 1 ? 1 : i % 3], az = p.az;
+  const o = p.orb = ORBITAS[i === PLANETAS.length - 1 && i % 3 === 0 ? 1 : i % 3], az = p.az;
   const r = raioEm(o, az), a = r*Math.cos(az - o.no), b = r*Math.sin(az - o.no);
   p.x = a*o.e1[0] + b*o.e2[0]; p.y = b*o.e2[1]; p.z = a*o.e1[2] + b*o.e2[2];
   p.luas = NOS.filter(n => n.g === p.id).sort((a, b) => ORDEM.indexOf(a.e) - ORDEM.indexOf(b.e));
@@ -799,9 +804,9 @@ const P = {ativo:false, tela:false, vel:{yaw:0, pitch:0, dist:0, tx:0, ty:0, tz:
 let W = 0, H = 0, dpr = 1, foco = 800, cx = -1, cxAlvo = 0, cy = 0, cyAlvo = 0;
 const cam = {yaw:0, pitch:.62, dist:2400, tx:0, ty:0, tz:0};
 const alvo = {yaw:0, pitch:.62, dist:1000, tx:0, ty:0, tz:0};
-let distBase = 1000;
+const distBase = RAIO_MUNDO * 3.35;
 let pitchBase = .62;
-const camada = {feeds:true, blocks:true, depends:true, proj:true, pulsos:!reduzMov, rotulos:false, giro:!reduzMov};
+const camada = {feeds:true, blocks:true, depends:true, proj:true, rotulos:false, giro:!reduzMov};
 let sel = null, sobre = null, fEstado = null, fPessoa = null, modoFoco = null;
 let ultimaInteracao = -1e9, tempo = 0, ultimo = 0, inicio = 0;
 
@@ -811,7 +816,7 @@ function pinta(lado, desenha){ // a small canvas, drawn only once and then stamp
   return c;
 }
 const ATLAS = document.createElement('canvas'), actx = ATLAS.getContext('2d'), vaga = {x:2, y:2, alt:0};
-ATLAS.width = ATLAS.height = PLANETAS.length > 13 ? 2048 : 1024; // each planet has its own drawing: with many of them, the atlas doubles in size
+ATLAS.width = ATLAS.height = PLANETAS.length > 12 ? 2048 : 1024; // each planet has its own drawing: with many of them, the atlas doubles in size
 function noAtlas(lado, desenha){ // draws on a piece of the atlas: all the bodies come out of a single image, which makes the stamp much cheaper
   lado = Math.ceil(lado);
   if (vaga.x + lado + 2 > ATLAS.width){ vaga.x = 2; vaga.y += vaga.alt + 2; vaga.alt = 0; }
@@ -1022,7 +1027,6 @@ function mede(){
   const livre = largo && gavetaAberta() ? W - 320 : W;
   foco = largo ? Math.min(livre*1.15, H*1.95) : W*1.5;
   pitchBase = largo ? .62 : 1.2;
-  distBase = RAIO_MUNDO * 3.35;
   centraliza();
   if (cx < 0){ cx = cxAlvo; cy = cyAlvo; }
   pintaCeu(); medePaineis();
@@ -1256,7 +1260,7 @@ function quadro(agora){
     if (!b) LOTES.set(chave, b = {k:l.k, viva:l.viva, a:nivel*nivel/100, fios:[]});
     b.fios.push(l);
   }
-  // one stroke per batch (kind, lit or not, strength): each stroke is expensive in Firefox, and at rest there are only three
+  // one stroke per batch (kind, lit or not, strength): each stroke is expensive in Firefox, so threads that look alike share one
   for (const b of LOTES.values()){
     if (!b.fios.length) continue;
     const cor = COR_FIO[b.k];
@@ -1277,7 +1281,7 @@ function quadro(agora){
     }
   }
   // pulses: the signal running along the thread, from origin to destination
-  if (camada.pulsos) for (const l of L){
+  if (!reduzMov) for (const l of L){
     if (!l.vis || l.k === 'proj' || (l.k === 'depends' && !l.viva)) continue;
     const qtd = l.viva && l.k === 'feeds' ? 2 : 1, img = halo(COR_FIO[l.k]);
     for (let i = 0; i < qtd; i++){
@@ -1489,7 +1493,7 @@ function pintaInspetor(){
   }
   const cab = el('header', null,
     el('div', null,
-      el('span', {class:'selo'}, ponto(n), NOME_TIPO[n.t] + (n.e && n.t !== 'person' && n.t !== 'system' ? ' · ' + NOME_ESTADO[n.e] : '')),
+      selo(n),
       n.u ? el('span', {class:'selo urgente', text:tr('Urgent')}) : null, ...etiquetas(n),
       el('h2', {text:n.n})),
     el('button', {class:'fecha', 'aria-label':tr('Close details'), text:'✕', onclick:() => seleciona(null)}));
@@ -1527,7 +1531,7 @@ function pintaFichas(){
   $('#fichasCamada').replaceChildren(...CAM.map(([k, r]) => ficha(r, null, camada[k], () => { camada[k] = !camada[k]; pintaFichas(); })));
 }
 $('#datas').replaceChildren(...DATAS.map(d => el('li', null,
-  el('button', {onclick:() => { fEstado = fPessoa = null; seleciona(porId.get(d.n), true); if (W <= 820) alternaGaveta(false); }},
+  el(d.n ? 'button' : 'span', d.n ? {onclick:() => { fEstado = fPessoa = null; seleciona(porId.get(d.n), true); if (W <= 820) alternaGaveta(false); }} : null,
     el('b', {text:d.q}), el('span', {text:d.t})))));
 
 const abreGaveta = $('#abreGaveta'), gaveta = $('#gaveta');
@@ -1629,7 +1633,7 @@ function proximaParada(){ // unfolds the next stop into steps: [seconds it lasts
   if (Math.random() < .7) S.push([7 + Math.random()*4, () => { P.reserva = false; vistaGeral(); }]); // it nearly always takes a breath on the overview before the next one
   return S;
 }
-const selo = n => el('span', {class:'selo'}, ponto(n), NOME_TIPO[n.t] + (n.e && n.t !== 'person' && n.t !== 'system' ? ' · ' + NOME_ESTADO[n.e] : ''));
+const selo = n => el('span', {class:'selo'}, ponto(n), NOME_TIPO[n.t] + (n.e ? ' · ' + NOME_ESTADO[n.e] : ''));
 function lista(itens, titulo, aoLado){ // title, up to MAX_LISTA lines (dot, name and, on the right, an extra) and the count of what did not fit
   if (!itens.length) return [];
   return [titulo ? el('h3', {text:titulo}) : null,
@@ -1677,7 +1681,7 @@ function cartaoEstado(e){
   return [el('div', null, el('span', {class:'selo'}, el('span', {class:'ponto ' + e, style:`--c:${rgba(COR[e], 1)}`}), tr('State'))), el('h2', {text:NOME_ESTADO[e]}), ...lista(itens, '', area)];
 }
 function cartaoDatas(){
-  return [el('h2', {text:tr('Coming dates')}), el('ul', null, ...DATAS.slice(0, MAX_LISTA).map(d => el('li', null, el('b', {text:d.q}), el('span', {text:d.t}))))];
+  return [el('h2', {text:tr('Coming dates')}), el('ul', null, ...DATAS.slice(0, MAX_LISTA + 1).map(d => el('li', null, el('b', {text:d.q}), el('span', {text:d.t}))))];
 }
 function abreCartao(filhos){
   cartao.replaceChildren(...filhos.filter(Boolean));
@@ -1717,7 +1721,7 @@ document.addEventListener('fullscreenchange', () => { if (P.tela && !document.fu
 /* ---------- start ---------- */
 $('#estadoEm').textContent = ESTADO_EM;
 if (!ESTADO_EM) $('.titulo p').hidden = true;
-$('#assina').textContent = tr('Project panorama') + (ESTADO_EM ? ' · ' + tr('as of') + ' ' + ESTADO_EM : '') + (window.PANORAMA_AVISO ? ' · ' + window.PANORAMA_AVISO : '');
+$('#assina').textContent = tr('Project panorama') + (ESTADO_EM ? ' · ' + tr('as of') + ' ' + ESTADO_EM : '') + (window.PANORAMA_AVISO ? ' · ' + tr(window.PANORAMA_AVISO) : '');
 mede();
 alvo.dist = distBase; cam.dist = reduzMov ? distBase : distBase*1.9; cam.pitch = alvo.pitch = pitchBase;
 addEventListener('resize', mede);

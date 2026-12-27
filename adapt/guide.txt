@@ -189,8 +189,8 @@ The other fields:
           writes dates.
   core    the team: n (name), r (what it exists for) and, if useful, d.
   links   a and b are ids that exist; k is "feeds", "blocks" or "depends"; note is optional.
-  dates   q is when (free text), t is what happens, n is the id tied to it. Up to ten,
-          nearest first.
+  dates   q is when (free text), t is what happens, n (optional) is the id tied to it.
+          Up to ten, nearest first.
 
 Rules:
 
