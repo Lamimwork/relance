@@ -10,7 +10,7 @@
 [![screensaver](https://img.shields.io/badge/screensaver-0f766e)](https://github.com/topics/screensaver)
 [![project-management](https://img.shields.io/badge/project--management-0f766e)](https://github.com/topics/project-management)
 
-Relance is a personal study of visual management: to see at a glance what is moving, what is stuck and who has it, without having to ask. The name is Portuguese for "a glance". Here, one communications department is seen in two ways.
+Relance is a study of obeya, the visual management room, kept up to date by AI assistants: to see at a glance what is moving, what is stuck and who has it, without having to ask. Each person's assistant updates that person's part, so nobody fills in a board by hand. It is meant for following a team's work and for aligning, at a distance, tasks that involve several people, sectors or teams. The name is Portuguese for "a glance". Here, one communications department is seen in two ways.
 
 | Folder | What it is |
 | --- | --- |
