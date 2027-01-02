@@ -251,7 +251,8 @@ body.passeio .boas{display:none}
    Node: id, n (name), t (sector | area | project | item | person | system),
          g (where it lives: the sector of an area, the area of an item),
          u (urgent), r (summary), d (details)
-     area:   who (ids of the people in charge), does (routines: n, every), paused (text)
+     area:   who (ids of the people in charge), does (routines: n, every), paused (text),
+             moved (YYYY-MM-DD, the last day something moved there), movedBy (who moved it)
      item:   e (running | building | blocked | done | note), p (id of its project),
              labels, by (whose list it came from), doneOn (YYYY-MM-DD)
      person: asOf (YYYY-MM-DD, the day that person's tasks were last updated)
@@ -292,17 +293,17 @@ const EXEMPLO = {
     {"id":"stories","n":"Stories","t":"sector","r":"What the organization tells, and where it tells it."},
     {"id":"community","n":"Community","t":"sector","r":"Whoever helps, visits or writes about the organization."},
     {"id":"digital","n":"Digital","t":"sector","r":"The site, the numbers and the tools behind them."},
-    {"id":"seo","n":"SEO articles","t":"area","g":"stories","who":["ana"],"r":"Articles for people looking for help and information on the site; two per working day.","does":[{"n":"Articles","every":"two per working day"},{"n":"Topic map","every":"monthly"}],"d":["Each article answers a single search.","Every piece of guidance cites an official source."]},
+    {"id":"seo","n":"SEO articles","t":"area","g":"stories","who":["ana"],"moved":"2030-03-14","movedBy":"ana","r":"Articles for people looking for help and information on the site; two per working day.","does":[{"n":"Articles","every":"two per working day"},{"n":"Topic map","every":"monthly"}],"d":["Each article answers a single search.","Every piece of guidance cites an official source."]},
     {"id":"radar","n":"Story radar","t":"area","g":"stories","who":["claude"],"r":"Daily reading of news and alerts that could become a story.","does":[{"n":"Rounds","every":"twice a day"}],"d":["Two rounds a day.","Only what has a source gets in."]},
-    {"id":"social","n":"Social media","t":"area","g":"stories","who":["ana","caio"],"r":"Posts, short videos and replies on the organization's social channels.","does":[{"n":"Posts","every":"three a week"},{"n":"Replies","every":"within one working day"}],"d":["Three posts a week.","Every piece of artwork is reviewed before it goes out."]},
-    {"id":"hist","n":"Archive","t":"area","g":"stories","who":["caio"],"r":"The organization's photos, papers and timeline.","does":[{"n":"Photo archive","every":"monthly"}],"paused":"until April"},
+    {"id":"social","n":"Social media","t":"area","g":"stories","who":["ana","caio"],"moved":"2030-03-13","movedBy":"caio","r":"Posts, short videos and replies on the organization's social channels.","does":[{"n":"Posts","every":"three a week"},{"n":"Replies","every":"within one working day"}],"d":["Three posts a week.","Every piece of artwork is reviewed before it goes out."]},
+    {"id":"hist","n":"Archive","t":"area","g":"stories","who":["caio"],"moved":"2030-02-20","movedBy":"caio","r":"The organization's photos, papers and timeline.","does":[{"n":"Photo archive","every":"monthly"}],"paused":"until April"},
     {"id":"partners","n":"Partners","t":"area","g":"community","who":["bruno"],"r":"Shops, cafés and bakeries that take part in what the organization does.","does":[{"n":"Visits to shops","every":"weekly"}]},
     {"id":"branch","n":"Hillside branch","t":"area","g":"community","who":["ana"],"r":"Support for the branch's communication: social media, page and outreach material.","does":[{"n":"Posts for the branch","every":"twice a week"}]},
     {"id":"press","n":"Press","t":"area","g":"community","who":["ana"],"r":"Relations with journalists: press room, contact list and replies to requests.","does":[{"n":"Replies to journalists","every":"same day"}],"d":["Every request gets an answer the same day.","Nobody gives an interview without training first."]},
     {"id":"news","n":"Newsletter","t":"area","g":"community","who":["ana"],"r":"Monthly email bulletin: sign-up, welcome and each month's issue.","does":[{"n":"Issue","every":"monthly"}]},
     {"id":"site","n":"Website","t":"area","g":"digital","who":["bruno"],"r":"Pages, menu and forms of the site.","does":[{"n":"Updates","every":"weekly"}]},
     {"id":"data","n":"Traffic and data","t":"area","g":"digital","who":["claude"],"r":"Visit, search and reach numbers, read every week.","does":[{"n":"Report","every":"every Monday"},{"n":"Dashboard","every":"monthly"}]},
-    {"id":"ads","n":"Search ads","t":"area","g":"digital","who":["claude"],"r":"Ads on search engines, with a small monthly budget and a daily cap.","does":[{"n":"Check of the campaigns","every":"every working day"}],"d":["A new campaign starts paused; a person turns it on."]},
+    {"id":"ads","n":"Search ads","t":"area","g":"digital","who":["claude"],"moved":"2030-03-14","movedBy":"claude","r":"Ads on search engines, with a small monthly budget and a daily cap.","does":[{"n":"Check of the campaigns","every":"every working day"}],"d":["A new campaign starts paused; a person turns it on."]},
     {"id":"tools","n":"Internal tools","t":"area","g":"digital","who":["bruno"],"r":"The upkeep of the systems the team works with.","does":[{"n":"Backups","every":"weekly"},{"n":"Updates","every":"monthly"}]},
     {"id":"campaign","n":"Winter campaign","t":"project","r":"Coat drive, with neighborhood cafés and bakeries as collection points."},
     {"id":"overhaul","n":"New website","t":"project","r":"A simpler menu, new pages and the sign-up form in every corner of the site.","d":["Nothing goes live without a test with outside people."]},
@@ -483,7 +484,7 @@ function confereDados(d){ // returns the list of problems, in words; empty when 
     if (n.t === 'item' && !txt(n.g)) diz(`${onde}: an item needs "g", the id of the area it belongs to.`);
     if (n.t === 'item' && n.e == null) diz(`${onde}: an item needs "e", its state.`);
     opc(n.r, onde, 'r'); frases(n.d, onde); opc(n.paused, onde, 'paused'); frases(n.labels, onde, 'labels');
-    dia(n.asOf, onde, 'asOf'); dia(n.doneOn, onde, 'doneOn');
+    dia(n.asOf, onde, 'asOf'); dia(n.doneOn, onde, 'doneOn'); dia(n.moved, onde, 'moved');
     if (n.does != null && !(Array.isArray(n.does) && n.does.every(x => obj(x) && txt(x.n) && (x.every == null || typeof x.every === 'string'))))
       diz(`${onde}: "does" must be a list of routines, each with "n" (the name) and, if there is one, "every" (the rhythm, as text).`);
   });
@@ -504,6 +505,7 @@ function confereDados(d){ // returns the list of problems, in words; empty when 
       else if (TIPOS.includes(n.t)) diz(`${nome(n, i)}: "p" is only for items.`);
     }
     if (n.t === 'item' && n.by != null) aponta(n, i, 'by', n.by, 'person');
+    if (n.t === 'area' && n.movedBy != null) aponta(n, i, 'movedBy', n.movedBy, 'person');
     if (n.t === 'area' && n.who != null){
       if (Array.isArray(n.who)) n.who.forEach(q => aponta(n, i, 'who', q, 'person'));
       else diz(`${nome(n, i)}: "who" must be a list of ids of people.`);
@@ -572,7 +574,7 @@ const BASE = MEUS.dados || EXEMPLO;
 const ESTADO_EM = BASE.asOf || '', DATAS = (BASE.dates || []).map(({q, t, n}) => ({q, t, n}));
 const LIGACOES = (BASE.links || []).map(({a, b, k, note}) => ({a, b, k, note}));
 const NOS = [{n:BASE.lang === 'pt' ? 'Equipe' : 'Team', ...BASE.core, id:'core', t:'core', g:undefined, p:undefined}, ...BASE.nodes] // the core hangs from nothing
-  .map(({id, n, t, g, e, u, r, d, p, who, does, labels, paused, by, doneOn, asOf}) => ({id, n, t, g, e:t === 'item' ? e : undefined, u, r, d, p, who, does, labels, paused, by, doneOn, asOf})); // the core is the first point: the star at the center
+  .map(({id, n, t, g, e, u, r, d, p, who, does, labels, paused, by, doneOn, asOf, moved, movedBy}) => ({id, n, t, g, e:t === 'item' ? e : undefined, u, r, d, p, who, does, labels, paused, by, doneOn, asOf, moved, movedBy})); // the core is the first point: the star at the center
 const LINGUA_DADOS = BASE.lang; // "pt" shows the page in Portuguese
 
 /* ======================================================================
@@ -600,7 +602,7 @@ const PT = {
   'Core': 'Núcleo', 'Sector': 'Setor', 'Area': 'Área', 'Project': 'Projeto', 'Person': 'Pessoa', 'System': 'Sistema',
   'Part of': 'Faz parte de', 'Waiting for': 'Espera por', 'Holding up': 'Segura', 'Feeds': 'Alimenta', 'Receives from': 'Recebe de', 'With this person': 'Com esta pessoa', 'Contains': 'Contém',
   'In charge': 'Responsável', 'In charge of': 'Responde por', 'Routines': 'Rotinas', 'Tasks': 'Tarefas', 'Areas': 'Áreas', 'paused': 'pausada', 'Paused': 'Pausada',
-  'Updated on {0}': 'Atualizado em {0}', 'no update yet': 'sem atualização', 'No update yet': 'Sem atualização', 'Done on {0}': 'Concluído em {0}', "On {0}'s list": 'Na lista de {0}', 'Project: {0}': 'Projeto: {0}',
+  'Updated on {0}': 'Atualizado em {0}', 'no update yet': 'sem atualização', 'No update yet': 'Sem atualização', 'Done on {0}': 'Concluído em {0}', 'Last moved on {0}': 'Último movimento em {0}', 'Last moved on {0} by {1}': 'Último movimento em {0}, por {1}', "On {0}'s list": 'Na lista de {0}', 'Project: {0}': 'Projeto: {0}',
   'Urgent': 'Urgente', 'Close details': 'Fechar detalhes', 'See more': 'Ver mais', 'State': 'Estado',
   'Who feeds whom': 'Quem alimenta quem', 'Who has what': 'Com quem está', 'What blocks what': 'O que trava', 'Projects': 'Projetos', 'All names': 'Todos os nomes', 'Spin': 'Girar',
   'Nothing found.': 'Nada encontrado.', 'and {0} more': 'e mais {0}', 'in {0}': 'em {0}',
@@ -1476,8 +1478,9 @@ const A_VISTA = ['cargo', 'projeto', 'pessoas', 'espera', 'segura', 'tarefas', '
 const ponto = n => el('span', {class:`ponto ${n.t === 'item' ? n.e || '' : n.t}${n.paused ? ' paused' : ''}`, style:`--c:${rgba(n.cor, 1)}`});
 const etiquetas = n => (n.labels || []).map(t => el('span', {class:'selo', text:t}));
 const rotina = x => x.n + (x.every ? ' · ' + x.every : '');
-function situacao(n){ // the line about time: the pause of an area, when a person's tasks were updated, whose list a task is on and when it was done
-  if (n.t === 'area') return n.paused ? tr('Paused') + ' · ' + n.paused : '';
+function situacao(n){ // the line about time: the pause of an area and its last move, when a person's tasks were updated, whose list a task is on and when it was done
+  if (n.t === 'area') return [n.paused && tr('Paused') + ' · ' + n.paused,
+    n.moved && (n.movedBy ? tr('Last moved on {0} by {1}', dataCurta(n.moved), porId.get(n.movedBy).n) : tr('Last moved on {0}', dataCurta(n.moved)))].filter(Boolean).join(' · ');
   if (n.t === 'person') return n.asOf ? tr('Updated on {0}', dataCurta(n.asOf)) : n.sub ? tr('No update yet') : '';
   return [n.doneOn && tr('Done on {0}', dataCurta(n.doneOn)), n.by && porId.has(n.by) && tr("On {0}'s list", porId.get(n.by).n)].filter(Boolean).join(' · ');
 }
