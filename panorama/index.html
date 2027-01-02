@@ -1103,6 +1103,12 @@ function recalculaFoco(){
   }
 }
 
+/* A task keeps its name to itself until someone asks for it: by clicking on it, by choosing a filter (state or person) that includes it,
+   or by turning on "All names". Coming closer, hovering or choosing its planet does not count. */
+function mostraNome(n){
+  return n.t !== 'item' || n === sel || camada.rotulos || ((modoFoco === 'estado' || modoFoco === 'person') && n.alAlvo === 1);
+}
+
 /* ---------- drawing ---------- */
 function forma(n, x, y, r, a, t){
   const s = n.corpo, w = s.lado*r/s.r;
@@ -1313,9 +1319,7 @@ function quadro(agora){
   const prio =n => (n === sel ? 100 : n === sobre ? 90 : 0) + (n.t === 'core' ? 20 : n.t === 'person' && n.sub ? 42 : n.t === 'area' ? 40 : n.t === 'project' ? 38 : n.t === 'sector' ? 36 : n.t === 'item' ? 10 : 30) + (modoFoco && n.al > .9 ? 35 : 0) - n.zc/100000;
   const cand = ordem.filter(n => {
     if (n.al < .35 && n !== sobre) return false;
-    if (n.t !== 'item' || n === sel || n === sobre || camada.rotulos) return true;
-    if (modoFoco) return true;
-    return cam.dist < distBase*.6;
+    return mostraNome(n);
   }).sort((a, b) => prio(b) - prio(a));
   ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
   for (const n of NOS) n.caixa = null;
@@ -1458,7 +1462,7 @@ function seleciona(n, voar){
 
 const dica = $('#dica');
 function mostraDica(n, x, y){
-  if (!n){ escondeDica(); return; }
+  if (!n || !mostraNome(n)){ escondeDica(); return; }
   dica.replaceChildren(el('b', {text:n.n}), el('span', {text:n.r || (n.t === 'sector' ? PLANETAS.filter(p => p.g === n.id).map(p => p.n).join(', ') : '')}));
   dica.style.display = 'block';
   const r = dica.getBoundingClientRect();
