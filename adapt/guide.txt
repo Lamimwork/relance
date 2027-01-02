@@ -170,6 +170,8 @@ Fields of a node:
   does    on an area, its routines: n is the name; every is the rhythm, optional.
   paused  on an area that is stopped for now: since when or until when, in a few words
           ("since Mar 3"). Leave it out while the area is active.
+  moved   on an area, the last day something moved there, as YYYY-MM-DD. Optional.
+  movedBy on an area with moved, the id of the person who moved it. Optional.
   labels  on an item, a list of short names.
   e       required on an item: the state.
   doneOn  on a finished item, the day it was done, as YYYY-MM-DD.
